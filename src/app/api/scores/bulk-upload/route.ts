@@ -173,6 +173,14 @@ export async function POST(req: NextRequest) {
         const sub = allSubcategories.find((s) => s.code === 'JAMIA_MAHARJAN' || s.name.toLowerCase().includes('mahr') || s.name.toLowerCase().includes('jamia'));
         if (sub) return sub.id;
       }
+      if (str.includes('jamiathul')) {
+        const sub = allSubcategories.find((s) => (!catId || s.categoryId === catId) && (s.code.toLowerCase().includes('jamiathul') || s.name.toLowerCase().includes('jamiathul')));
+        if (sub) return sub.id;
+      }
+      if (str.includes('madin') || str.includes("ma'din")) {
+        const sub = allSubcategories.find((s) => (!catId || s.categoryId === catId) && (s.code.toLowerCase().includes('madin') || s.name.toLowerCase().includes('madin')));
+        if (sub) return sub.id;
+      }
       if (str.includes('shastramela')) {
         const sub = allSubcategories.find((s) => s.code.startsWith('SHASTRAMELA') || s.name.toLowerCase().includes('shastramela'));
         if (sub) return sub.id;
@@ -185,6 +193,9 @@ export async function POST(req: NextRequest) {
       });
       return generic?.id || null;
     };
+
+    const resolvedStreamSubcategoryId =
+      resolveSubcategoryId(stream || undefined, subcategoryId || undefined, categoryId) || null;
 
     // Subject cache to minimize database hits when auto-creating ontime subjects
     const subjectCache = new Map<string, string>();
@@ -402,10 +413,12 @@ export async function POST(req: NextRequest) {
           const existing = findExistingSubjectRecord(student.id, subId, resolvedExamId);
 
           if (existing) {
+            const nextSubId = subEntry.subcategoryId || row.subcategoryId || resolvedStreamSubcategoryId || undefined;
             writeActions.push({
               type: 'UPDATE',
               id: existing.id,
               data: {
+                ...(nextSubId ? { subcategoryId: nextSubId } : {}),
                 obtainedScore,
                 maxScore,
                 percentage,
@@ -419,6 +432,7 @@ export async function POST(req: NextRequest) {
               data: {
                 studentId: student.id,
                 categoryId,
+                subcategoryId: subEntry.subcategoryId || row.subcategoryId || resolvedStreamSubcategoryId || null,
                 subjectId: subId,
                 examId: resolvedExamId,
                 levelId: resolvedLevelId,
@@ -499,7 +513,7 @@ export async function POST(req: NextRequest) {
       }
 
       let activeLitCompId = literaryCompetitionId || row.literaryCompetitionId || null;
-      let resolvedSubId: string | null = row.subcategoryId || subcategoryId || null;
+      let resolvedSubId: string | null = row.subcategoryId || subcategoryId || resolvedStreamSubcategoryId || null;
 
       const targetFestName = row.festivalName || festivalName || '';
       const targetCompName = row.competitionName || competitionName || '';

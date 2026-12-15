@@ -452,7 +452,8 @@ export async function calculateStudentSPR(
         itemizedRecords = nonAttendanceExamRecords.map((r: any) => {
           const mult = typeof r.subcategory?.weight === 'number' && r.subcategory.weight > 0 ? r.subcategory.weight : 1.0;
           const subjectMax = r.maxScore || r.subject?.maxScore || 100;
-          const recordPct = subjectMax > 0 ? Number(((r.obtainedScore / subjectMax) * 100).toFixed(2)) : (r.percentage || 0);
+          const rawPct = subjectMax > 0 ? (r.obtainedScore / subjectMax) * 100 : (r.percentage || 0);
+          const recordPct = Number(Math.min(100, Math.max(0, rawPct)).toFixed(2));
 
           return {
             id: r.id,
@@ -536,7 +537,8 @@ export async function calculateStudentSPR(
         itemizedRecords = nonAttendanceExamRecords.map((r: any) => {
           const mult = typeof r.subcategory?.weight === 'number' && r.subcategory.weight > 0 ? r.subcategory.weight : 1.0;
           const subjectMax = r.maxScore || r.subject?.maxScore || 100;
-          const recordPct = subjectMax > 0 ? Number(((r.obtainedScore / subjectMax) * 100).toFixed(2)) : (r.percentage || 0);
+          const rawPct = subjectMax > 0 ? (r.obtainedScore / subjectMax) * 100 : (r.percentage || 0);
+          const recordPct = Number(Math.min(100, Math.max(0, rawPct)).toFixed(2));
 
           return {
             id: r.id,
@@ -1495,6 +1497,25 @@ export async function calculateAllLeaderboards(filters?: {
           if (r.subcategoryId === targetSubId || r.subcategory?.id === targetSubId || r.subcategory?.code === targetSubId) {
             return true;
           }
+          const isMadinSub =
+            targetSubCode.includes('madin') ||
+            targetSubName.includes('madin') ||
+            targetSubId === 'cmtx_sub_islamic_madin';
+          const isJamiathulSub =
+            targetSubCode.includes('jamiathul') ||
+            targetSubName.includes('jamiathul') ||
+            targetSubId === 'cmtx_sub_islamic_jamiathul';
+
+          if (isMadinSub || isJamiathulSub) {
+            const instCode = (r.subject?.institution?.code || '').toLowerCase();
+            const instName = (r.subject?.institution?.name || '').toLowerCase();
+            if (isMadinSub && r.category?.code === 'ISLAMIC' && (instCode.includes('madin') || instName.includes('madin'))) {
+              return true;
+            }
+            if (isJamiathulSub && r.category?.code === 'ISLAMIC' && (instCode.includes('jamiathul') || instName.includes('jamiathul'))) {
+              return true;
+            }
+          }
           if (targetSubCode === 'kuthbkhana' && (r.subcategoryId === 'cmtx_sub_kuthbkhana' || r.subcategory?.code === 'KUTHBKHANA')) {
             return true;
           }
@@ -1511,16 +1532,50 @@ export async function calculateAllLeaderboards(filters?: {
           return false;
         });
 
-        if (
+        const isMadinTarget =
           targetSubCode.includes('madin') ||
-          targetSubCode.includes('jamiathul') ||
           targetSubName.includes('madin') ||
+          targetSubId === 'cmtx_sub_islamic_madin';
+        const isJamiathulTarget =
+          targetSubCode.includes('jamiathul') ||
           targetSubName.includes('jamiathul') ||
-          targetSubId === 'cmtx_sub_islamic_madin' ||
-          targetSubId === 'cmtx_sub_islamic_jamiathul'
-        ) {
-          subcategoryScore = 0;
-          subcategoryRecordsCount = 0;
+          targetSubId === 'cmtx_sub_islamic_jamiathul';
+
+        if (isMadinTarget || isJamiathulTarget) {
+          // Group non-attendance Islamic exam records by Assessment Name (matching ISLAMIC category formula)
+          const nonAttSubRecords = subRecords.filter(
+            (r) => (r.exam?.name || '').trim().toLowerCase() !== 'attendance'
+          );
+          const examGroups = new Map<string, any[]>();
+          nonAttSubRecords.forEach((r: any) => {
+            const key = (r.exam?.name || r.examId || 'General Assessment').trim().toLowerCase();
+            if (!examGroups.has(key)) examGroups.set(key, []);
+            examGroups.get(key)!.push(r);
+          });
+
+          let islamicSubSum = 0;
+          examGroups.forEach((recs) => {
+            const examActualMax = recs[0]?.exam?.maxScore || 100;
+            const totObt = recs.reduce((sum: number, r: any) => sum + (r.obtainedScore || 0), 0);
+            const totMax = recs.reduce((sum: number, r: any) => sum + (r.maxScore || r.subject?.maxScore || 100), 0);
+            const assessmentPct = totMax > 0 ? (totObt / totMax) * 100 : 0;
+            const examScaledScore = Number(((assessmentPct / 100) * examActualMax).toFixed(2));
+            islamicSubSum += examScaledScore;
+          });
+
+          // Islamic Attendance counts under Ma'din Academy subcategory so Jamiathul + Ma'din = All Islamic Studies
+          const islamicAtt = isMadinTarget
+            ? studentAttendances.filter((a: any) => a.categoryCode === 'ISLAMIC')
+            : [];
+          if (islamicAtt.length > 0) {
+            const attPts = Number(
+              islamicAtt.reduce((acc: number, curr: any) => acc + (Number(curr.points) || 0), 0).toFixed(2)
+            );
+            islamicSubSum += attPts;
+          }
+
+          subcategoryScore = Number(islamicSubSum.toFixed(2));
+          subcategoryRecordsCount = nonAttSubRecords.length + islamicAtt.length;
         } else if (subRecords.length > 0) {
           let subSum = 0;
           subRecords.forEach((r) => {
@@ -1557,20 +1612,50 @@ export async function calculateAllLeaderboards(filters?: {
 
     if (filters?.stream) {
       const streamTarget = filters.stream.toUpperCase();
-      if (streamTarget.includes('MADIN') || streamTarget.includes('JAMIATHUL')) {
-        // Madin Academy & Jamiathul Hind leaderboards: pending evaluation (0 points)
-        streamIslamicScore = 0;
-        streamIslamicRecordsCount = 0;
-      } else {
+      const isMadinStream = streamTarget.includes('MADIN');
+      const isJamiathulStream = streamTarget.includes('JAMIATHUL');
+
+      if (isMadinStream || isJamiathulStream) {
         const streamRecords = (studentPerfRecords as any[]).filter((r) => {
-          const instCode = r.subject?.institution?.code?.toUpperCase() || '';
-          const instName = r.subject?.institution?.name?.toUpperCase() || '';
-          return false;
+          if (r.category?.code !== 'ISLAMIC') return false;
+          if ((r.exam?.name || '').trim().toLowerCase() === 'attendance') return false;
+          const subCode = (r.subcategory?.code || '').toUpperCase();
+          const subName = (r.subcategory?.name || '').toUpperCase();
+          const instCode = (r.subject?.institution?.code || '').toUpperCase();
+          const instName = (r.subject?.institution?.name || '').toUpperCase();
+          if (isMadinStream) {
+            return subCode.includes('MADIN') || subName.includes('MADIN') || instCode.includes('MADIN') || instName.includes('MADIN');
+          }
+          return subCode.includes('JAMIATHUL') || subName.includes('JAMIATHUL') || instCode.includes('JAMIATHUL') || instName.includes('JAMIATHUL');
         });
-        if (streamRecords.length > 0) {
-          streamIslamicScore = 0;
-          streamIslamicRecordsCount = streamRecords.length;
+
+        const examGroups = new Map<string, any[]>();
+        streamRecords.forEach((r: any) => {
+          const key = (r.exam?.name || r.examId || 'General Assessment').trim().toLowerCase();
+          if (!examGroups.has(key)) examGroups.set(key, []);
+          examGroups.get(key)!.push(r);
+        });
+
+        let streamSum = 0;
+        examGroups.forEach((recs) => {
+          const examActualMax = recs[0]?.exam?.maxScore || 100;
+          const totObt = recs.reduce((sum: number, r: any) => sum + (r.obtainedScore || 0), 0);
+          const totMax = recs.reduce((sum: number, r: any) => sum + (r.maxScore || r.subject?.maxScore || 100), 0);
+          const assessmentPct = totMax > 0 ? (totObt / totMax) * 100 : 0;
+          streamSum += Number(((assessmentPct / 100) * examActualMax).toFixed(2));
+        });
+
+        const islamicAtt = isMadinStream
+          ? studentAttendances.filter((a: any) => a.categoryCode === 'ISLAMIC')
+          : [];
+        if (islamicAtt.length > 0) {
+          streamSum += Number(
+            islamicAtt.reduce((acc: number, curr: any) => acc + (Number(curr.points) || 0), 0).toFixed(2)
+          );
         }
+
+        streamIslamicScore = Number(streamSum.toFixed(2));
+        streamIslamicRecordsCount = streamRecords.length + islamicAtt.length;
       }
     }
 

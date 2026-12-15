@@ -115,6 +115,8 @@ export default function IslamicStudiesPage() {
 
   // --- MULTI-SUBJECT BULK UPLOAD MODAL STATES ---
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkTermId, setBulkTermId] = useState<string>('');
+  const [bulkExamId, setBulkExamId] = useState<string>('__NEW__');
   const [bulkExamName, setBulkExamName] = useState('Annual Islamic Board Assessment 2026');
   const [bulkStream, setBulkStream] = useState<'JAMIATHUL_HIND' | 'MADIN_ACADEMY' | 'ALL'>('JAMIATHUL_HIND');
   const [bulkClassId, setBulkClassId] = useState<string>('');
@@ -156,7 +158,13 @@ export default function IslamicStudiesPage() {
         setExams(islamicExams);
         if (islamicExams.length > 0 && !selectedExam) setSelectedExam(islamicExams[0].id);
       }
-      if (data.terms) setTerms(data.terms);
+      if (data.terms) {
+        setTerms(data.terms);
+        if (data.terms.length > 0 && !bulkTermId) {
+          const activeTerm = data.terms.find((t: any) => t.isActive) || data.terms[0];
+          if (activeTerm) setBulkTermId(activeTerm.id);
+        }
+      }
       if (data.institutions) setInstitutions(data.institutions);
       if (data.boards) setBoards(data.boards);
       if (data.categories) {
@@ -589,6 +597,8 @@ export default function IslamicStudiesPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           categoryId: islamicCat.id,
+          termId: bulkTermId || undefined,
+          examId: bulkExamId && bulkExamId !== '__NEW__' ? bulkExamId : undefined,
           examName: bulkExamName,
           stream: bulkStream !== 'ALL' ? bulkStream : undefined,
           records: uploadRecords,
@@ -1614,15 +1624,73 @@ export default function IslamicStudiesPage() {
                 1. Exam & Batch Configuration
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Academic Term
+                  </label>
+                  <CustomSelect
+                    value={bulkTermId}
+                    onChange={(val) => {
+                      setBulkTermId(val);
+                      if (bulkExamId && bulkExamId !== '__NEW__') {
+                        const matched = exams.find((ex) => ex.id === bulkExamId);
+                        if (matched && matched.termId && val && matched.termId !== val) {
+                          setBulkExamId('__NEW__');
+                        }
+                      }
+                    }}
+                    options={[
+                      { value: '', label: 'Auto / Active Term' },
+                      ...terms.map((t) => ({
+                        value: t.id,
+                        label: t.name + (t.isActive ? ' (Active)' : ''),
+                      })),
+                    ]}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Select Assessment Exam
+                  </label>
+                  <CustomSelect
+                    value={bulkExamId}
+                    onChange={(val) => {
+                      setBulkExamId(val);
+                      if (val !== '__NEW__') {
+                        const picked = exams.find((ex) => ex.id === val);
+                        if (picked) {
+                          setBulkExamName(picked.name);
+                          if (picked.termId) setBulkTermId(picked.termId);
+                        }
+                      }
+                    }}
+                    options={[
+                      { value: '__NEW__', label: '+ Create New / Custom Exam Name' },
+                      ...exams
+                        .filter((ex) => !bulkTermId || !ex.termId || ex.termId === bulkTermId)
+                        .map((ex) => ({
+                          value: ex.id,
+                          label: ex.name + (ex.term?.name ? ` (${ex.term.name})` : ''),
+                        })),
+                    ]}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Exam / Assessment Name
+                    Exam / Assessment Name {bulkExamId !== '__NEW__' && <span className="text-emerald-700 font-bold">(Selected)</span>}
                   </label>
                   <input
                     type="text"
                     value={bulkExamName}
-                    onChange={(e) => setBulkExamName(e.target.value)}
+                    onChange={(e) => {
+                      setBulkExamName(e.target.value);
+                      if (bulkExamId !== '__NEW__') setBulkExamId('__NEW__');
+                    }}
                     placeholder="e.g. Annual Islamic Board Exam 2026"
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-600"
                   />

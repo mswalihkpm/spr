@@ -533,6 +533,19 @@ export async function syncStudentEarnings(studentId: string, force = false): Pro
 
       // 4. Performance Records (Field Collection, Literary, Qualification, Programs, Islamic/School, Kuthbkhana, etc.)
       if (isAllowedCashCategory) {
+        // For Islamic Studies exams, cash eligibility is based on the student's total % across that exam (>= 80%).
+        const islamicExamTotals = new Map<string, { obt: number; max: number }>();
+        if (cat.code === 'ISLAMIC') {
+          for (const rec of catRecords) {
+            if ((rec.exam?.name || '').trim().toLowerCase() === 'attendance') continue;
+            const key = (rec.exam?.name || rec.examId || 'General Assessment').trim().toLowerCase();
+            const cur = islamicExamTotals.get(key) || { obt: 0, max: 0 };
+            cur.obt += Number(rec.obtainedScore) || 0;
+            cur.max += Number(rec.maxScore) || 100;
+            islamicExamTotals.set(key, cur);
+          }
+        }
+
         for (const record of catRecords) {
           const recDate = record.date ? new Date(record.date) : null;
           const recCreatedAt = record.createdAt ? new Date(record.createdAt) : null;
@@ -578,7 +591,18 @@ export async function syncStudentEarnings(studentId: string, force = false): Pro
 
               let isEligibleForCash = true;
               if (isTermOrAssessment) {
-                if (typeof record.percentage === 'number' && !isNaN(record.percentage)) {
+                if (cat.code === 'ISLAMIC') {
+                  const examKey = (record.exam?.name || record.examId || 'General Assessment').trim().toLowerCase();
+                  const grp = islamicExamTotals.get(examKey);
+                  if (grp && grp.max > 0) {
+                    const examTotalPct = (grp.obt / grp.max) * 100;
+                    isEligibleForCash = examTotalPct >= 80;
+                  } else if (typeof record.percentage === 'number' && !isNaN(record.percentage)) {
+                    isEligibleForCash = record.percentage >= 80;
+                  } else if (typeof record.maxScore === 'number' && record.maxScore > 0) {
+                    isEligibleForCash = points >= (record.maxScore * 0.80);
+                  }
+                } else if (typeof record.percentage === 'number' && !isNaN(record.percentage)) {
                   isEligibleForCash = record.percentage >= 70;
                 } else if (typeof record.maxScore === 'number' && record.maxScore > 0) {
                   isEligibleForCash = points >= (record.maxScore * 0.70);

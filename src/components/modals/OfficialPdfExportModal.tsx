@@ -76,6 +76,7 @@ export default function OfficialPdfExportModal({
   const [idCardClassId, setIdCardClassId] = useState<string>('ALL');
   const [idCardSortBy, setIdCardSortBy] = useState<string>('CLASS_THEN_NAME');
   const [idCardAcademicYear, setIdCardAcademicYear] = useState<string>('2026-27');
+  const [idCardPaperSize, setIdCardPaperSize] = useState<'A4' | 'A3'>('A4');
   const [idCardSelectionMode, setIdCardSelectionMode] = useState<'CLASS' | 'STUDENTS'>(
     selectedStudentIds && selectedStudentIds.length > 0 ? 'STUDENTS' : 'CLASS'
   );
@@ -101,6 +102,7 @@ export default function OfficialPdfExportModal({
     studentCount: number;
     pageCount: number;
     batchLabel: string;
+    paperSize: 'A4' | 'A3';
   } | null>(null);
 
   // Generation & Progress States
@@ -472,7 +474,7 @@ export default function OfficialPdfExportModal({
 
     setIsGenerating(true);
     setProgressPercent(12);
-    setProgressStatus('Preparing print-ready A4 vector ID card generator...');
+    setProgressStatus(`Preparing print-ready ${idCardPaperSize} vector ID card generator...`);
 
     try {
       const isAllClasses = !idCardClassId || idCardClassId === 'ALL';
@@ -503,28 +505,34 @@ export default function OfficialPdfExportModal({
           sortBy: idCardSortBy,
           academicYear: idCardAcademicYear,
           batchLabel: targetBatchLabel,
+          paperSize: idCardPaperSize,
         }),
       });
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Failed to generate bulk A4 ID cards PDF.');
+        throw new Error(errJson.error || `Failed to generate bulk ${idCardPaperSize} ID cards PDF.`);
       }
 
       setProgressPercent(82);
-      setProgressStatus('Downloading calibrated 210 x 297 mm A4 PDF...');
+      setProgressStatus(
+        idCardPaperSize === 'A3'
+          ? 'Downloading calibrated 420 x 297 mm A3 Front-Only PDF...'
+          : 'Downloading calibrated 210 x 297 mm A4 PDF...'
+      );
 
       const blob = await res.blob();
       const totalStudents = parseInt(res.headers.get('X-Total-Students') || '0', 10) || 1;
+      const cardsPerPage = idCardPaperSize === 'A3' ? 25 : 5;
       const totalPages =
         parseInt(res.headers.get('X-Total-Pages') || '0', 10) ||
-        Math.ceil(totalStudents / 5);
+        Math.ceil(totalStudents / cardsPerPage);
 
       const disp = res.headers.get('Content-Disposition') || '';
       const fnMatch = disp.match(/filename="?([^"]+)"?/i);
       const filename =
         fnMatch?.[1] ||
-        `SPR_Bulk_ID_Cards_A4_${totalStudents}_Students_${new Date().toISOString().slice(0, 10)}.pdf`;
+        `SPR_Bulk_ID_Cards_${idCardPaperSize}_${totalStudents}_Students_${new Date().toISOString().slice(0, 10)}.pdf`;
 
       if (idCardPdfUrl) {
         URL.revokeObjectURL(idCardPdfUrl);
@@ -536,6 +544,7 @@ export default function OfficialPdfExportModal({
         studentCount: totalStudents,
         pageCount: totalPages,
         batchLabel: targetBatchLabel,
+        paperSize: idCardPaperSize,
       });
 
       const a = document.createElement('a');
@@ -548,7 +557,7 @@ export default function OfficialPdfExportModal({
       setGeneratedDocType('ID_CARDS');
       setProgressPercent(100);
       setProgressStatus(
-        `A4 PDF ready! Downloaded ${totalStudents} student(s) across ${totalPages} A4 page(s).`
+        `${idCardPaperSize} PDF ready! Downloaded ${totalStudents} student(s) across ${totalPages} ${idCardPaperSize} page(s).`
       );
       setTimeout(() => {
         setIsGenerating(false);
@@ -1102,6 +1111,20 @@ export default function OfficialPdfExportModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
+                      Paper Size &amp; Sheet Layout
+                    </label>
+                    <CustomSelect
+                      value={idCardPaperSize}
+                      onChange={(val) => setIdCardPaperSize(val === 'A3' ? 'A3' : 'A4')}
+                      options={[
+                        { value: 'A4', label: 'A4 Portrait (5 Students/Page • Front & Back)' },
+                        { value: 'A3', label: 'A3 Landscape (25 Cards/Page • 5×5 Front Only)' },
+                      ]}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                       Academic Session
                     </label>
                     <CustomSelect
@@ -1112,22 +1135,28 @@ export default function OfficialPdfExportModal({
                       ]}
                     />
                   </div>
+                </div>
 
-                  <div className="p-3 bg-sky-50/60 dark:bg-slate-800/40 rounded-xl border border-sky-200/80 dark:border-slate-700 text-[11px] text-sky-900 dark:text-sky-300 flex items-center space-x-2">
-                    <QrCode className="w-4 h-4 text-sky-600 shrink-0" />
-                    <span className="font-semibold">
-                      True Vector QR codes, high-res 4:5 photos, Official Seal, &amp; corner cut marks.
-                    </span>
-                  </div>
+                <div className="p-3 bg-sky-50/60 dark:bg-slate-800/40 rounded-xl border border-sky-200/80 dark:border-slate-700 text-[11px] text-sky-900 dark:text-sky-300 flex items-center space-x-2">
+                  <QrCode className="w-4 h-4 text-sky-600 shrink-0" />
+                  <span className="font-semibold">
+                    True Vector QR codes, high-res 4:5 photos, Official Seal, safe inner margins, &amp; corner cut marks.
+                  </span>
                 </div>
 
                 <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
                   <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center space-x-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Calibrated 5-Per-Page A4 Layout (Print at 100% / Actual Size)</span>
+                    <span>
+                      {idCardPaperSize === 'A3'
+                        ? 'Calibrated 25-Per-Page A3 Front-Only Layout (420 × 297 mm • Print at 100%)'
+                        : 'Calibrated 5-Per-Page A4 Layout (210 × 297 mm • Print at 100%)'}
+                    </span>
                   </div>
                   <p>
-                    Downloads directly as a single multi-page PDF file with zero browser scaling distortion. 5 students fit cleanly on every A4 sheet (Front left, Back right, same horizontal row) with Print Scaling disabled.
+                    {idCardPaperSize === 'A3'
+                      ? 'Arranges 25 Front ID cards per A3 Landscape sheet (5 columns × 5 rows, exact 83.8 × 52.8 mm each) with Front cards only, small cutting gaps, and Print Scaling disabled.'
+                      : 'Downloads directly as a single multi-page PDF file with zero browser scaling distortion. 5 students fit cleanly on every A4 sheet (Front left, Back right, same horizontal row) with Print Scaling disabled.'}
                   </p>
                 </div>
 
@@ -1137,7 +1166,7 @@ export default function OfficialPdfExportModal({
                       <div className="font-bold flex items-center space-x-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span>
-                          Downloaded: {idCardPdfSummary.studentCount} student(s) on {idCardPdfSummary.pageCount} A4 page(s)
+                          Downloaded: {idCardPdfSummary.studentCount} student(s) on {idCardPdfSummary.pageCount} {idCardPdfSummary.paperSize} page(s)
                         </span>
                       </div>
                       <div className="text-[10.5px] font-mono opacity-80 truncate max-w-[360px]">

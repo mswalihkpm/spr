@@ -4,7 +4,7 @@ export const maxDuration = 60;
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateApiRequest } from '@/lib/auth';
 import { fetchIdCardRecords } from '@/lib/id-card-data';
-import { generateBulkIdCardsA4Pdf } from '@/lib/id-card-pdf-generator';
+import { generateBulkIdCardsPdf, type IdCardPaperSize } from '@/lib/id-card-pdf-generator';
 
 interface BulkIdCardsPdfRequestBody {
   studentIds?: string[];
@@ -12,6 +12,7 @@ interface BulkIdCardsPdfRequestBody {
   sortBy?: string;
   academicYear?: string;
   batchLabel?: string;
+  paperSize?: IdCardPaperSize;
 }
 
 export async function POST(req: NextRequest) {
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
       typeof body.academicYear === 'string' && body.academicYear.trim()
         ? body.academicYear.trim()
         : '2026-27';
+    const paperSize: IdCardPaperSize = body.paperSize === 'A3' ? 'A3' : 'A4';
 
     const { cards, classes } = await fetchIdCardRecords({
       studentIds,
@@ -55,17 +57,21 @@ export async function POST(req: NextRequest) {
         ? `SELECTED (${cards.length})`
         : matchedClass || 'ALL CLASSES');
 
-    const { pdfBytes, pageCount, studentCount } = await generateBulkIdCardsA4Pdf(
+    const { pdfBytes, pageCount, studentCount } = await generateBulkIdCardsPdf(
       cards,
       {
         academicYear,
         batchLabel,
         showCutGuides: true,
+        paperSize,
       }
     );
 
     const dateTag = new Date().toISOString().slice(0, 10);
-    const filename = `SPR_Bulk_ID_Cards_A4_${studentCount}_Students_${dateTag}.pdf`;
+    const filename =
+      paperSize === 'A3'
+        ? `SPR_Bulk_ID_Cards_A3_FrontOnly_${studentCount}_Students_${dateTag}.pdf`
+        : `SPR_Bulk_ID_Cards_A4_${studentCount}_Students_${dateTag}.pdf`;
 
     return new NextResponse(Buffer.from(pdfBytes), {
       status: 200,
@@ -75,6 +81,7 @@ export async function POST(req: NextRequest) {
         'Cache-Control': 'private, no-cache, no-store, must-revalidate',
         'X-Total-Students': String(studentCount),
         'X-Total-Pages': String(pageCount),
+        'X-Paper-Size': paperSize,
       },
     });
   } catch (err: any) {

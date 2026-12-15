@@ -411,7 +411,7 @@ export default function StudentDossierPage() {
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-start sm:self-auto pt-1 sm:pt-0">
                         {act.percentage !== undefined && act.percentage !== null && (
                           <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-[10.5px] sm:text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
-                            {act.percentage}%
+                            {Number(Math.min(100, Math.max(0, Number(act.percentage) || 0)).toFixed(2))}%
                           </span>
                         )}
                         <span className="px-2 py-0.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-[10.5px] sm:text-xs font-black font-mono text-emerald-800 dark:text-emerald-300">

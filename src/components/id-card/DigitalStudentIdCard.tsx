@@ -331,7 +331,7 @@ export default function DigitalStudentIdCard({
       {/* -------------------------------------------------------------
           CARD HEADER (APP NAME TOP, MA'DIN SCHOOL OF EXCELLENCE SUBTITLE)
           ------------------------------------------------------------- */}
-      <div className="relative z-10 px-5 pt-3 pb-2 border-b border-sky-200/60 flex items-center justify-between">
+      <div className="relative z-10 px-7 pt-4 pb-2 border-b border-sky-200/60 flex items-center justify-between">
         <div className="flex items-center space-x-2.5">
           <div className="w-10 h-10 rounded-2xl bg-white shadow-xs border border-sky-200 p-1 flex items-center justify-center shrink-0">
             <img src="/logo.png" alt="SPR Logo" className="w-full h-full object-contain" />
@@ -357,7 +357,7 @@ export default function DigitalStudentIdCard({
       {/* -------------------------------------------------------------
           CARD BODY: 3-COLUMN LAYOUT (PHOTO | DETAILS + SEAL | LARGE QR)
           ------------------------------------------------------------- */}
-      <div className="relative z-10 px-5 py-2 flex items-stretch gap-3.5 flex-1 min-h-0">
+      <div className="relative z-10 px-7 py-2 flex items-stretch gap-3.5 flex-1 min-h-0">
         {/* Column 1 (Far Left): Photograph + STRONG 8-DIGIT NUMBER ID PILL */}
         <div className="flex flex-col items-center justify-start shrink-0" style={{ width: '140px' }}>
           <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-slate-100 border-2 border-sky-400 shadow-md relative">
@@ -518,7 +518,7 @@ export default function DigitalStudentIdCard({
       {/* -------------------------------------------------------------
           CARD FOOTER SECURITY STRIP
           ------------------------------------------------------------- */}
-      <div className="relative z-10 px-5 py-1 bg-slate-900 text-slate-300 text-[8.5px] font-semibold flex items-center justify-between tracking-wide">
+      <div className="relative z-10 px-7 pt-1.5 pb-2 bg-slate-900 text-slate-300 text-[8.5px] font-semibold flex items-center justify-between tracking-wide">
         <span>OFFICIAL INSTITUTIONAL DIGITAL CREDENTIAL</span>
         <span className="font-mono text-sky-300">MA&apos;DIN SCHOOL OF EXCELLENCE</span>
       </div>
@@ -553,7 +553,7 @@ export default function DigitalStudentIdCard({
       {/* -------------------------------------------------------------
           BACK HEADER: BRANDING LOGO (TOP RIGHT)
           ------------------------------------------------------------- */}
-      <div className="relative z-10 px-5 sm:px-6 pt-3 sm:pt-4 flex items-center justify-end">
+      <div className="relative z-10 px-7 pt-4 flex items-center justify-end">
         <div className="flex items-center space-x-2 text-right">
           <div className="leading-tight">
             <span className="block text-xs sm:text-sm font-black text-white">Student</span>
@@ -571,7 +571,7 @@ export default function DigitalStudentIdCard({
           BACK BODY: STORE FRONT ICON + HOW TO USE GUIDE + IMPORTANT
           (NO HIDDEN CLASSES - ALWAYS VISIBLE IN DOWNLOADS & SCREEN)
           ------------------------------------------------------------- */}
-      <div className="relative z-10 px-5 sm:px-6 py-1 flex items-center gap-3 sm:gap-5 flex-1 min-h-0">
+      <div className="relative z-10 px-7 py-1 flex items-center gap-3 sm:gap-5 flex-1 min-h-0">
         {/* Left Column: Store Graphic (Always Visible) */}
         <div className="flex flex-col items-center justify-center w-[22%] sm:w-[24%] shrink-0 text-center">
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#0F274E] border-2 border-sky-400/60 flex flex-col items-center justify-center p-2 shadow-lg">
@@ -647,7 +647,7 @@ export default function DigitalStudentIdCard({
       {/* -------------------------------------------------------------
           BACK FOOTER: SPR ID & STRONG 8-DIGIT CODE (BOTTOM LEFT)
           ------------------------------------------------------------- */}
-      <div className="relative z-10 px-5 sm:px-6 py-2.5 flex items-center justify-between">
+      <div className="relative z-10 px-7 py-3 flex items-center justify-between">
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-xl bg-slate-950/80 border border-sky-400/30">
           <span className="text-xs sm:text-sm font-bold text-slate-200">SPR ID :</span>
           <span className="text-sm sm:text-base font-black text-sky-300 font-mono">

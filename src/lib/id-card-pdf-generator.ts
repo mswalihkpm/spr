@@ -37,9 +37,23 @@ export const MM_TO_PT = 72 / 25.4;
 export const A4_WIDTH_MM = 210.0;
 export const A4_HEIGHT_MM = 297.0;
 
+export const A3_WIDTH_MM = 420.0;
+export const A3_HEIGHT_MM = 297.0;
+export const A3_COLS = 5;
+export const A3_ROWS = 5;
+export const A3_CARDS_PER_PAGE = A3_COLS * A3_ROWS; // 25 Front cards per A3 landscape sheet
+export const A3_MARGIN_X_MM = 0.1;
+export const A3_COL_GAP_MM = 0.2;
+export const A3_MARGIN_TOP_MM = 11.5;
+export const A3_ROW_GAP_MM = 2.5;
+
 export const CARD_WIDTH_MM = 83.8;
 export const CARD_HEIGHT_MM = 52.8;
 export const CARDS_PER_PAGE = 5;
+
+// Inner safe margin applied on all 4 sides of each ID card's foreground content
+export const CARD_SAFE_MARGIN_X_MM = 2.0;
+export const CARD_SAFE_MARGIN_Y_MM = 1.5;
 
 export const MARGIN_X_MM = 15.0;
 export const COL_GAP_MM = 12.4;
@@ -53,10 +67,13 @@ export const CARD_CORNER_RADIUS_MM = (24 / 620) * CARD_WIDTH_MM; // ~3.244 mm (m
 export const CARD_DESIGN_WIDTH_PX = 620;
 export const CARD_DESIGN_HEIGHT_PX = 391;
 
+export type IdCardPaperSize = 'A4' | 'A3';
+
 export interface GenerateBulkIdCardsPdfOptions {
   academicYear?: string;
   batchLabel?: string;
   showCutGuides?: boolean;
+  paperSize?: IdCardPaperSize;
 }
 
 export interface GenerateBulkIdCardsPdfResult {
@@ -534,28 +551,40 @@ class CardMapper {
   readonly yPt: number;
   readonly wPt: number;
   readonly hPt: number;
+  readonly contentXPt: number;
+  readonly contentYPt: number;
+  readonly contentWPt: number;
+  readonly contentHPt: number;
   readonly sx: number;
   readonly sy: number;
 
-  constructor(leftMm: number, topMm: number) {
+  constructor(leftMm: number, topMm: number, pageHeightMm: number = A4_HEIGHT_MM) {
     this.xPt = mm(leftMm);
     this.wPt = mm(CARD_WIDTH_MM);
     this.hPt = mm(CARD_HEIGHT_MM);
-    this.yPt = mm(A4_HEIGHT_MM - topMm - CARD_HEIGHT_MM);
-    this.sx = this.wPt / CARD_DESIGN_WIDTH_PX;
-    this.sy = this.hPt / CARD_DESIGN_HEIGHT_PX;
+    this.yPt = mm(pageHeightMm - topMm - CARD_HEIGHT_MM);
+
+    const padXPt = mm(CARD_SAFE_MARGIN_X_MM);
+    const padYPt = mm(CARD_SAFE_MARGIN_Y_MM);
+    this.contentXPt = this.xPt + padXPt;
+    this.contentYPt = this.yPt + padYPt;
+    this.contentWPt = this.wPt - padXPt * 2;
+    this.contentHPt = this.hPt - padYPt * 2;
+
+    this.sx = this.contentWPt / CARD_DESIGN_WIDTH_PX;
+    this.sy = this.contentHPt / CARD_DESIGN_HEIGHT_PX;
   }
 
   px(cx: number): number {
-    return this.xPt + cx * this.sx;
+    return this.contentXPt + cx * this.sx;
   }
 
   pyTop(cy: number): number {
-    return this.yPt + this.hPt - cy * this.sy;
+    return this.contentYPt + this.contentHPt - cy * this.sy;
   }
 
   pyBox(cy: number, ch: number): number {
-    return this.yPt + this.hPt - (cy + ch) * this.sy;
+    return this.contentYPt + this.contentHPt - (cy + ch) * this.sy;
   }
 
   pw(cw: number): number {
@@ -567,7 +596,7 @@ class CardMapper {
   }
 
   fontPt(cssPx: number): number {
-    // 1 CSS px in 620x391 -> 0.3831 PDF pt
+    // 1 CSS px in 620x391 -> scaled PDF pt inside safe content box
     return cssPx * this.sy;
   }
 }
@@ -926,12 +955,12 @@ function drawFrontCard(
       popGraphicsState()
     );
 
-    // Dark #0A2540 bottom accent behind footer: M0 24 L600 24 L600 40 L0 40 Z
+    // Dark #0A2540 bottom accent behind footer (full-bleed to bottom card edge, tall enough for safe-margin footer text)
     page.drawRectangle({
       x: m.xPt,
       y: m.yPt,
       width: m.wPt,
-      height: m.ph(16),
+      height: mm(CARD_SAFE_MARGIN_Y_MM) + m.ph(18),
       color: rgb(10 / 255, 37 / 255, 64 / 255),
     });
   }
@@ -1913,10 +1942,62 @@ function drawSheetChrome(
   }
 }
 
+function drawA3SheetChrome(
+  page: PDFPage,
+  pageIndex: number,
+  totalPages: number,
+  cardCount: number,
+  fonts: FontBundle,
+  batchLabel: string
+): void {
+  const hdrY = mm(A3_HEIGHT_MM - 6.2);
+  const metaPt = 6.2;
+  const headerLeft = sanitizeForWinAnsi(
+    `MA'DIN SCHOOL OF EXCELLENCE  |  SPR OFFICIAL ID CARDS — A3 FRONT-ONLY (${batchLabel})  |  5x5 GRID (83.8 x 52.8 MM)`,
+    fonts.sansBold
+  );
+  page.drawText(headerLeft, {
+    x: mm(6.0),
+    y: hdrY,
+    size: metaPt,
+    font: fonts.sansBold,
+    color: COLOR_SLATE_500,
+  });
+
+  const pageLabel = `A3 SHEET ${pageIndex + 1} OF ${totalPages}  (${cardCount} FRONT CARD${cardCount === 1 ? '' : 'S'})`;
+  const pageLabelW = measureWidth(pageLabel, fonts.monoBold, metaPt);
+  page.drawText(pageLabel, {
+    x: mm(A3_WIDTH_MM - 6.0) - pageLabelW,
+    y: hdrY,
+    size: metaPt,
+    font: fonts.monoBold,
+    color: COLOR_SLATE_700,
+  });
+
+  const ftrY = mm(4.2);
+  page.drawText('PRINT AT 100% / ACTUAL SIZE ON A3 LANDSCAPE (420 x 297 MM) — DO NOT FIT TO PAGE', {
+    x: mm(6.0),
+    y: ftrY,
+    size: 5.8,
+    font: fonts.monoBold,
+    color: COLOR_SLATE_500,
+  });
+
+  const rightFooter = 'FRONT-ONLY SHEET (25 CARDS PER PAGE • 5 COLS x 5 ROWS)';
+  const rightFooterW = measureWidth(rightFooter, fonts.sans, 5.8);
+  page.drawText(rightFooter, {
+    x: mm(A3_WIDTH_MM - 6.0) - rightFooterW,
+    y: ftrY,
+    size: 5.8,
+    font: fonts.sans,
+    color: COLOR_SLATE_500,
+  });
+}
+
 // ============================================================================
 // PUBLIC GENERATOR ENTRYPOINT
 // ============================================================================
-export async function generateBulkIdCardsA4Pdf(
+export async function generateBulkIdCardsPdf(
   cards: StudentIdCardRecord[],
   options: GenerateBulkIdCardsPdfOptions = {}
 ): Promise<GenerateBulkIdCardsPdfResult> {
@@ -1924,14 +2005,19 @@ export async function generateBulkIdCardsA4Pdf(
     throw new Error('At least one student record is required to generate ID cards PDF.');
   }
 
+  const paperSize: IdCardPaperSize = options.paperSize === 'A3' ? 'A3' : 'A4';
   const academicYear = options.academicYear || cards[0]?.academicYear || '2026-27';
   const batchLabel = options.batchLabel || 'INSTITUTIONAL BATCH';
   const showCutGuides = options.showCutGuides !== false;
 
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle('SPR Institutional Bulk Student ID Cards (A4)');
-  pdfDoc.setSubject('5 Students Per A4 Page - Front & Back ID Cards (83.8 x 52.8 mm)');
-  pdfDoc.setCreator('SPR A4 Vector ID Card Generator');
+  pdfDoc.setTitle(`SPR Institutional Bulk Student ID Cards (${paperSize})`);
+  pdfDoc.setSubject(
+    paperSize === 'A3'
+      ? '25 Front ID Cards Per A3 Landscape Page (5x5 Grid, 83.8 x 52.8 mm)'
+      : '5 Students Per A4 Page - Front & Back ID Cards (83.8 x 52.8 mm)'
+  );
+  pdfDoc.setCreator(`SPR ${paperSize} Vector ID Card Generator`);
   pdfDoc.setProducer("Ma'din School of Excellence - SPR");
 
   // Disable Fit-to-Page print scaling so physical 83.8 x 52.8 mm dimensions print true to size
@@ -1949,8 +2035,43 @@ export async function generateBulkIdCardsA4Pdf(
   ]);
 
   const fonts: FontBundle = { sans, sansBold, mono, monoBold };
-  const totalPages = Math.ceil(cards.length / CARDS_PER_PAGE);
 
+  if (paperSize === 'A3') {
+    const totalPages = Math.ceil(cards.length / A3_CARDS_PER_PAGE);
+    const pageWidthPt = mm(A3_WIDTH_MM);
+    const pageHeightPt = mm(A3_HEIGHT_MM);
+
+    for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+      const page = pdfDoc.addPage([pageWidthPt, pageHeightPt]);
+      const startIdx = pageIdx * A3_CARDS_PER_PAGE;
+      const pageCards = cards.slice(startIdx, startIdx + A3_CARDS_PER_PAGE);
+
+      drawA3SheetChrome(page, pageIdx, totalPages, pageCards.length, fonts, batchLabel);
+
+      for (let i = 0; i < pageCards.length; i++) {
+        const row = Math.floor(i / A3_COLS);
+        const col = i % A3_COLS;
+        const leftMm = A3_MARGIN_X_MM + col * (CARD_WIDTH_MM + A3_COL_GAP_MM);
+        const topMm = A3_MARGIN_TOP_MM + row * (CARD_HEIGHT_MM + A3_ROW_GAP_MM);
+
+        // A3 layout: Front ID cards ONLY (5 Columns x 5 Rows = 25 per sheet)
+        drawFrontCard(page, pageCards[i], leftMm, topMm, fonts, assets, academicYear);
+
+        if (showCutGuides) {
+          drawOuterCutMarks(page, leftMm, topMm);
+        }
+      }
+    }
+
+    const pdfBytes = await pdfDoc.save({ useObjectStreams: true });
+    return {
+      pdfBytes,
+      pageCount: totalPages,
+      studentCount: cards.length,
+    };
+  }
+
+  const totalPages = Math.ceil(cards.length / CARDS_PER_PAGE);
   const pageWidthPt = mm(A4_WIDTH_MM);
   const pageHeightPt = mm(A4_HEIGHT_MM);
 
@@ -1992,3 +2113,5 @@ export async function generateBulkIdCardsA4Pdf(
     studentCount: cards.length,
   };
 }
+
+export const generateBulkIdCardsA4Pdf = generateBulkIdCardsPdf;
