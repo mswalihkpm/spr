@@ -28,12 +28,14 @@ import {
   FileText,
   ExternalLink,
   Zap,
+  Database,
 } from 'lucide-react';
 import CustomSelect from '@/components/ui/CustomSelect';
 import VideoLoader from '@/components/ui/VideoLoader';
 import { invalidateClientAcademicCache } from '@/lib/academic-client';
 import { invalidateClientCache } from '@/lib/client-cache';
 import StudentAccountManagement from '@/components/admin/StudentAccountManagement';
+import BackupRestoreManager from '@/components/admin/BackupRestoreManager';
 import ActiveLeaderboardSettingsModal from '@/components/modals/ActiveLeaderboardSettingsModal';
 import { ActiveLeaderboardSettings } from '@/types';
 
@@ -701,6 +703,7 @@ export default function SettingsPage() {
     { id: 'ENTITIES', name: 'Schools & Classes', icon: Building },
     { id: 'LEVELS', name: 'Levels & Multipliers', icon: Sliders },
     { id: 'USERS', name: 'User Management', icon: Users },
+    { id: 'BACKUP', name: 'Backup & Restore', icon: Database },
   ];
 
   if (loading) {
@@ -1577,6 +1580,11 @@ export default function SettingsPage() {
         {/* 6. Student Account Management Tab */}
         {activeTab === 'STUDENT_ACCOUNTS' && (
           <StudentAccountManagement />
+        )}
+
+        {/* 7. Whole App Backup & Restore Tab */}
+        {activeTab === 'BACKUP' && (
+          <BackupRestoreManager />
         )}
 
       </div>
