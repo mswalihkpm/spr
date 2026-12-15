@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma';
 import { authenticateApiRequest } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
 import { normalizeScoreToPercentage, invalidateEngineCache } from '@/lib/spr-engine';
+import { syncStudentEarnings } from '@/lib/student-earnings';
+import { studentMeCache } from '@/lib/server-cache';
 
 export async function POST(req: NextRequest) {
   try {
@@ -379,6 +381,7 @@ export async function POST(req: NextRequest) {
       | { type: 'CREATE'; data: any };
 
     const writeActions: WriteAction[] = [];
+    const affectedStudentIds = new Set<string>();
 
     const findExistingSubjectRecord = (
       studentId: string,
@@ -398,6 +401,7 @@ export async function POST(req: NextRequest) {
     for (const { student, row, index } of studentRows) {
       // Case A: Multi-Subject columns (e.g. subjectScores array)
       if (row.subjectScores && Array.isArray(row.subjectScores) && row.subjectScores.length > 0) {
+        affectedStudentIds.add(student.id);
         for (const subEntry of row.subjectScores) {
           const rawScore = subEntry.score ?? subEntry.obtainedScore ?? subEntry.marks;
           if (rawScore === undefined || rawScore === null || rawScore === '') continue;
@@ -453,6 +457,7 @@ export async function POST(req: NextRequest) {
 
       // Case B: Multi-Programme / Multi-Event array (e.g. programmeScores array)
       if (row.programmeScores && Array.isArray(row.programmeScores) && row.programmeScores.length > 0) {
+        affectedStudentIds.add(student.id);
         for (const progEntry of row.programmeScores) {
           const rawScore = progEntry.score ?? progEntry.obtainedScore ?? progEntry.marks;
           if (rawScore === undefined || rawScore === null || rawScore === '') continue;
@@ -506,6 +511,7 @@ export async function POST(req: NextRequest) {
 
       const maxScore = Number(row.maxScore) || 100;
       const percentage = normalizeScoreToPercentage(obtainedScore, maxScore);
+      affectedStudentIds.add(student.id);
 
       let activeSubjectId = subjectId || row.subjectId || null;
       if (!activeSubjectId && (row.subjectName || subjectName)) {
@@ -655,6 +661,22 @@ export async function POST(req: NextRequest) {
     });
 
     invalidateEngineCache();
+
+    // Immediately synchronize student wallets & earning ledgers for all affected students
+    const studentIdList = Array.from(affectedStudentIds);
+    for (let i = 0; i < studentIdList.length; i += 5) {
+      const batch = studentIdList.slice(i, i + 5);
+      await Promise.allSettled(
+        batch.map(async (sid) => {
+          studentMeCache.delete(sid);
+          try {
+            await syncStudentEarnings(sid, true);
+          } catch (earnErr) {
+            console.warn('Bulk upload earnings sync error for student:', sid, earnErr);
+          }
+        })
+      );
+    }
 
     return NextResponse.json({
       success: true,

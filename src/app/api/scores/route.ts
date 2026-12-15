@@ -7,6 +7,7 @@ import { logAuditAction } from '@/lib/audit';
 import { normalizeScoreToPercentage, invalidateEngineCache, onInvalidateEngine } from '@/lib/spr-engine';
 import { triggerLeaderboardRevalidation } from '@/lib/cache-invalidation';
 import { syncStudentEarnings } from '@/lib/student-earnings';
+import { studentMeCache } from '@/lib/server-cache';
 
 const scoresMemoryCache = new Map<string, { timestamp: number; data: any }>();
 const SCORES_MEMORY_TTL = 90 * 1000; // 90 seconds (invalidated on any score mutation)
@@ -483,8 +484,9 @@ export async function POST(req: NextRequest) {
     // Reconcile and credit student earnings if records were recorded after Nov 1
     for (const sid of studentIds) {
       if (sid) {
+        studentMeCache.delete(sid as string);
         try {
-          await syncStudentEarnings(sid as string);
+          await syncStudentEarnings(sid as string, true);
         } catch (earnErr) {
           console.warn('Earnings sync error for student:', sid, earnErr);
         }
@@ -743,8 +745,9 @@ export async function PUT(req: NextRequest) {
 
     // Reconcile and credit student earnings if records were recorded after Nov 1
     if (updated?.studentId) {
+      studentMeCache.delete(updated.studentId);
       try {
-        await syncStudentEarnings(updated.studentId);
+        await syncStudentEarnings(updated.studentId, true);
       } catch (earnErr) {
         console.warn('Earnings sync error for student:', updated.studentId, earnErr);
       }
@@ -851,8 +854,9 @@ export async function DELETE(req: NextRequest) {
 
     // Reconcile and credit student earnings if studentId was specified
     if (deleteStudentId) {
+      studentMeCache.delete(deleteStudentId);
       try {
-        await syncStudentEarnings(deleteStudentId);
+        await syncStudentEarnings(deleteStudentId, true);
       } catch (earnErr) {
         console.warn('Earnings sync error for student:', deleteStudentId, earnErr);
       }
