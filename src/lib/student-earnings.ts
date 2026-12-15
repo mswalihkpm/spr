@@ -533,23 +533,23 @@ export async function syncStudentEarnings(studentId: string, force = false): Pro
 
       // 4. Performance Records (Field Collection, Literary, Qualification, Programs, Islamic/School, Kuthbkhana, etc.)
       if (isAllowedCashCategory) {
-        // For Islamic Studies exams, cash eligibility is based on the student's total % across that exam (>= 80%).
-        const islamicExamTotals = new Map<string, { obt: number; max: number }>();
-        if (cat.code === 'ISLAMIC') {
-          for (const rec of catRecords) {
-            if ((rec.exam?.name || '').trim().toLowerCase() === 'attendance') continue;
-            const key = (rec.exam?.name || rec.examId || 'General Assessment').trim().toLowerCase();
-            const cur = islamicExamTotals.get(key) || { obt: 0, max: 0 };
-            cur.obt += Number(rec.obtainedScore) || 0;
-            cur.max += Number(rec.maxScore) || 100;
-            islamicExamTotals.set(key, cur);
-          }
-        }
+        // For Islamic Studies exams, cash is calculated from total exam % multiplied by the 20% Islamic weight:
+        // Islamic Score = (Total Earned Marks / Total Maximum Marks) * 20, credited only if total % >= 80%.
+        let islamicExamObt = 0;
+        let islamicExamMax = 0;
+        let islamicExamLatestDate: Date | null = null;
+        let hasEligibleIslamicExam = false;
 
         for (const record of catRecords) {
           const recDate = record.date ? new Date(record.date) : null;
           const recCreatedAt = record.createdAt ? new Date(record.createdAt) : null;
           const recUpdatedAt = record.updatedAt ? new Date(record.updatedAt) : null;
+
+          const isTermOrAssessment = Boolean(
+            (record.examId && (!record.exam || record.exam.name?.toLowerCase() !== 'attendance')) ||
+            (record.category && (record.category.code === 'EXAM' || record.category.code === 'ASSESSMENT')) ||
+            (record.exam && (record.exam.name?.toLowerCase().includes('exam') || record.exam.name?.toLowerCase().includes('assessment') || record.exam.name?.toLowerCase().includes('terminal')))
+          );
 
           // Check if record was already recognized & credited in earningLedger:
           const existingEntry = ledgerBySourceId.get(record.id) || ledgerBySourceId.get(`ERN-${record.id}`);
@@ -574,35 +574,27 @@ export async function syncStudentEarnings(studentId: string, force = false): Pro
             recUpdatedAt ||
             new Date();
 
+          // Consolidate Islamic Studies exam records into a single weighted score = (Total Earned / Total Max) * 20
+          if (cat.code === 'ISLAMIC' && isTermOrAssessment) {
+            if (isEligible) {
+              hasEligibleIslamicExam = true;
+              islamicExamObt += Number(record.obtainedScore) || 0;
+              islamicExamMax += Number(record.maxScore) || 100;
+              if (!islamicExamLatestDate || recordDate > islamicExamLatestDate) {
+                islamicExamLatestDate = recordDate;
+              }
+            }
+            continue;
+          }
+
           if (isEligible) {
             const points = record.obtainedScore || 0;
             if (points > 0) {
-              // Cash rule for terms and assessments for exams:
+              // Cash rule for terms and assessments for non-Islamic exams:
               // Cash must be credited only when the student obtains at least 70% of the maximum marks:
-              // Eligibility formula: obtainedScore >= (maxScore * 0.70) (or percentage >= 70%)
-              // Rules: 70% and above -> Eligible; Below 70% -> ₹0 cash.
-              // Note: Only applies to actual examinations/assessments (e.g. Exam models, terminal exams, board exams),
-              // and NOT to competitions, literary events (Sahityotsav), or library reading (Kuthbkhana).
-              const isTermOrAssessment = Boolean(
-                (record.examId && (!record.exam || record.exam.name?.toLowerCase() !== 'attendance')) ||
-                (record.category && (record.category.code === 'EXAM' || record.category.code === 'ASSESSMENT')) ||
-                (record.exam && (record.exam.name?.toLowerCase().includes('exam') || record.exam.name?.toLowerCase().includes('assessment') || record.exam.name?.toLowerCase().includes('terminal')))
-              );
-
               let isEligibleForCash = true;
               if (isTermOrAssessment) {
-                if (cat.code === 'ISLAMIC') {
-                  const examKey = (record.exam?.name || record.examId || 'General Assessment').trim().toLowerCase();
-                  const grp = islamicExamTotals.get(examKey);
-                  if (grp && grp.max > 0) {
-                    const examTotalPct = (grp.obt / grp.max) * 100;
-                    isEligibleForCash = examTotalPct >= 80;
-                  } else if (typeof record.percentage === 'number' && !isNaN(record.percentage)) {
-                    isEligibleForCash = record.percentage >= 80;
-                  } else if (typeof record.maxScore === 'number' && record.maxScore > 0) {
-                    isEligibleForCash = points >= (record.maxScore * 0.80);
-                  }
-                } else if (typeof record.percentage === 'number' && !isNaN(record.percentage)) {
+                if (typeof record.percentage === 'number' && !isNaN(record.percentage)) {
                   isEligibleForCash = record.percentage >= 70;
                 } else if (typeof record.maxScore === 'number' && record.maxScore > 0) {
                   isEligibleForCash = points >= (record.maxScore * 0.70);
@@ -647,6 +639,41 @@ export async function syncStudentEarnings(studentId: string, force = false): Pro
               categoryEarningsSum += earned;
             }
           }
+        }
+
+        if (cat.code === 'ISLAMIC' && hasEligibleIslamicExam && islamicExamMax > 0) {
+          const examTotalPct = Number(((islamicExamObt / islamicExamMax) * 100).toFixed(2));
+          const weightedIslamicScore = Number(((islamicExamObt / islamicExamMax) * 20).toFixed(2));
+          const isEligibleForCash = examTotalPct >= 80;
+          const cashPoints = isEligibleForCash ? weightedIslamicScore : 0;
+
+          if (cashPoints > 0) {
+            eligiblePointsSum += cashPoints;
+          }
+
+          const examSourceId = `ISLAMIC-EXAMS-${studentId}`;
+          const earned = await applyEarningItem({
+            sourceRecordId: examSourceId,
+            reference: `ERN-${examSourceId}`,
+            sourceType: 'PERFORMANCE_RECORD',
+            activityDate: islamicExamLatestDate || new Date(),
+            points: cashPoints,
+            multiplier,
+            metadata: {
+              totalObtained: islamicExamObt,
+              totalMax: islamicExamMax,
+              examTotalPercentage: examTotalPct,
+              islamicWeightPercent: 20,
+              weightedIslamicScore,
+              categoryDisplay: displayName,
+              isTermOrAssessment: true,
+              isEligibleForCash,
+              isBelow80Percent: !isEligibleForCash,
+            },
+            description: `Earned ₹${calculateCategoryEarnings(cashPoints, multiplier).toFixed(2)} from ${displayName} Exams (${islamicExamObt}/${islamicExamMax} = ${examTotalPct}% → ${cashPoints}/20 × ${multiplier})`,
+            categoryId: cat.id,
+          });
+          categoryEarningsSum += earned;
         }
       }
 

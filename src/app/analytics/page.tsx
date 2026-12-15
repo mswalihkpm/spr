@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLayout from '@/components/layout/AdminLayout';
 import StudentAvatar from '@/components/ui/StudentAvatar';
+import { computeNextSelection } from '@/lib/selection-utils';
 import {
   BarChart3,
   Coins,
@@ -110,6 +111,17 @@ export default function AnalyticsPage() {
 
   // Bulk Selection State
   const [selectedTxIds, setSelectedTxIds] = useState<string[]>([]);
+  const [lastTxAnchorId, setLastTxAnchorId] = useState<string | null>(null);
+  const [breakdownSelectedTxIds, setBreakdownSelectedTxIds] = useState<string[]>([]);
+  const [lastBreakdownAnchorId, setLastBreakdownAnchorId] = useState<string | null>(null);
+
+  // Add Cash / Earning Transaction Modal State
+  const [addTxModalOpen, setAddTxModalOpen] = useState(false);
+  const [addTxStudentId, setAddTxStudentId] = useState('');
+  const [addTxAmount, setAddTxAmount] = useState('50');
+  const [addTxType, setAddTxType] = useState<'EARNING' | 'ADJUSTMENT'>('EARNING');
+  const [addTxDescription, setAddTxDescription] = useState('');
+  const [addTxSubmitting, setAddTxSubmitting] = useState(false);
 
   // Deletion Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -309,10 +321,81 @@ export default function AnalyticsPage() {
     }
   };
 
-  const toggleSelectTx = (id: string) => {
-    setSelectedTxIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const toggleSelectTx = (id: string, e?: React.MouseEvent | React.ChangeEvent) => {
+    const orderedIds = creditedTransactions.map((tx) => tx.id);
+    const mod = e && 'shiftKey' in e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined;
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      selectedTxIds,
+      id,
+      lastTxAnchorId,
+      mod
     );
+    setSelectedTxIds(nextSelected);
+    setLastTxAnchorId(nextAnchor);
+  };
+
+  const toggleBreakdownTx = (id: string, e?: React.MouseEvent | React.ChangeEvent) => {
+    const txs = (selectedStudentForBreakdown?.transactions || []).filter((t: any) => t.id);
+    const orderedIds = txs.map((t: any) => t.id);
+    const mod = e && 'shiftKey' in e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined;
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      breakdownSelectedTxIds,
+      id,
+      lastBreakdownAnchorId,
+      mod
+    );
+    setBreakdownSelectedTxIds(nextSelected);
+    setLastBreakdownAnchorId(nextAnchor);
+  };
+
+  const openAddTxModal = (studentId?: string) => {
+    setAddTxStudentId(studentId || fundData?.students?.[0]?.id || '');
+    setAddTxAmount('50');
+    setAddTxType('EARNING');
+    setAddTxDescription('');
+    setAddTxModalOpen(true);
+  };
+
+  const handleCreateWalletTransaction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = Number(addTxAmount);
+    if (!addTxStudentId || isNaN(amt) || amt === 0) {
+      alert('Please select a student and enter a non-zero amount.');
+      return;
+    }
+    try {
+      setAddTxSubmitting(true);
+      const res = await fetch('/api/admin/wallet/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: addTxStudentId,
+          amount: amt,
+          type: addTxType,
+          description: addTxDescription.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to add transaction.');
+      }
+      setAddTxModalOpen(false);
+      setDeleteToast({
+        type: 'success',
+        text: `Added ₹${amt.toFixed(2)} (${addTxType}) transaction successfully.`,
+      });
+      setTimeout(() => setDeleteToast(null), 5000);
+      await Promise.all([fetchCreditedTransactions(), fetchFundData()]);
+      if (selectedStudentForBreakdown) {
+        setSelectedStudentForBreakdown(null);
+      }
+    } catch (err: any) {
+      alert(err.message || 'Failed to add transaction.');
+    } finally {
+      setAddTxSubmitting(false);
+    }
   };
 
   const handleConfirmDeleteTransactions = async () => {
@@ -337,7 +420,7 @@ export default function AnalyticsPage() {
 
       setDeleteToast({
         type: 'success',
-        text: `Deleted ${data.deletedCount} transaction(s). ₹${Number(data.totalDeductedAmount || 0).toFixed(2)} deducted from wallet balances and lifetime earnings.`,
+        text: `Deleted ${data.deletedCount} transaction(s). ₹${Number(data.totalImpactAmount || data.totalDeductedAmount || 0).toFixed(2)} adjusted across wallet balances.`,
       });
       setTimeout(() => setDeleteToast(null), 5000);
 
@@ -1084,6 +1167,14 @@ export default function AnalyticsPage() {
                         </div>
 
                         <div className="flex items-center space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => openAddTxModal()}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer flex items-center space-x-1.5"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add Cash / Earning</span>
+                          </button>
                           <span className="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 flex items-center space-x-1.5">
                             <span>{txTotal} Total Records</span>
                           </span>
@@ -1276,18 +1367,24 @@ export default function AnalyticsPage() {
                               return (
                                 <tr
                                   key={tx.id}
-                                  className={`transition cursor-pointer ${
+                                  className={`transition cursor-pointer select-none ${
                                     isSelected ? 'bg-rose-50/50 hover:bg-rose-50/80' : 'hover:bg-slate-50/80'
                                   }`}
-                                  onClick={() => toggleSelectTx(tx.id)}
+                                  onClick={(e) => toggleSelectTx(tx.id, e)}
                                 >
                                   {/* Checkbox */}
-                                  <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                                  <td
+                                    className="py-3.5 px-3 text-center"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleSelectTx(tx.id, e);
+                                    }}
+                                  >
                                     <input
                                       type="checkbox"
                                       checked={isSelected}
-                                      onChange={() => toggleSelectTx(tx.id)}
-                                      className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
+                                      onChange={() => {}}
+                                      className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer pointer-events-none"
                                     />
                                   </td>
 
@@ -1629,34 +1726,74 @@ export default function AnalyticsPage() {
               {/* Wallet Transaction Ledger */}
               {selectedStudentForBreakdown.transactions && selectedStudentForBreakdown.transactions.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Wallet Transactions Audit Log ({selectedStudentForBreakdown.transactions.length})</span>
-                  </h4>
-                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Wallet Transactions Audit Log ({selectedStudentForBreakdown.transactions.length})</span>
+                    </h4>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[10px] text-slate-400">Shift+Click range • Ctrl+Click toggle</span>
+                      {breakdownSelectedTxIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTxIds(breakdownSelectedTxIds);
+                            setTxToDelete(null);
+                            setDeleteModalOpen(true);
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer flex items-center space-x-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Delete ({breakdownSelectedTxIds.length})</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-slate-500 flex flex-wrap gap-3 pb-1">
+                    <span>Transferred: <strong className="font-mono text-slate-700">₹{Number(selectedStudentForBreakdown.totalTransferred || 0).toFixed(2)}</strong></span>
+                    <span>Received: <strong className="font-mono text-slate-700">₹{Number(selectedStudentForBreakdown.totalReceived || 0).toFixed(2)}</strong></span>
+                    <span>To Store: <strong className="font-mono text-slate-700">₹{Number(selectedStudentForBreakdown.cashToStore || 0).toFixed(2)}</strong></span>
+                  </div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                     {selectedStudentForBreakdown.transactions.map((tx: any) => {
                       const isTaskTx = tx.type === 'EARNING' && (tx.reference?.startsWith('TXN-TASK') || tx.description?.toLowerCase().includes('task'));
-                      const isCredited = Number(tx.amount) > 0 && tx.type !== 'TRANSFER_SENT' && tx.type !== 'STORE_CONTRIBUTION';
+                      const isChecked = tx.id ? breakdownSelectedTxIds.includes(tx.id) : false;
                       return (
-                        <div key={tx.id || tx.reference} className="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between text-[11px]">
-                          <div className="min-w-0 pr-2">
-                            <div className="font-semibold text-slate-800 truncate flex items-center space-x-1.5">
-                              {isTaskTx && (
-                                <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
-                                  Task Reward
-                                </span>
-                              )}
-                              <span className="truncate">{tx.description || tx.type}</span>
-                            </div>
-                            <div className="text-[9.5px] text-slate-400 font-mono">
-                              {new Date(tx.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} • Ref: {tx.reference}
+                        <div
+                          key={tx.id || tx.reference}
+                          onClick={(e) => tx.id && toggleBreakdownTx(tx.id, e)}
+                          className={`p-2 rounded-lg border flex items-center justify-between text-[11px] select-none cursor-pointer transition ${
+                            isChecked ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-100 hover:bg-slate-100/70'
+                          }`}
+                        >
+                          <div className="flex items-center space-x-2 min-w-0 pr-2">
+                            {tx.id && (
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {}}
+                                className="w-3.5 h-3.5 rounded border-slate-300 text-rose-600 pointer-events-none shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-800 truncate flex items-center space-x-1.5">
+                                {isTaskTx && (
+                                  <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+                                    Task Reward
+                                  </span>
+                                )}
+                                <span className="truncate">{tx.description || tx.type}</span>
+                              </div>
+                              <div className="text-[9.5px] text-slate-400 font-mono">
+                                {new Date(tx.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} • {tx.type} • Ref: {tx.reference}
+                              </div>
                             </div>
                           </div>
                           <div className="flex items-center space-x-2 shrink-0">
                             <div className={`font-mono font-bold text-xs ${Number(tx.amount) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                              {Number(tx.amount) >= 0 ? '+' : ''}₹{Math.abs(Number(tx.amount)).toFixed(2)}
+                              {Number(tx.amount) >= 0 ? '+' : '-'}₹{Math.abs(Number(tx.amount)).toFixed(2)}
                             </div>
-                            {isCredited && tx.id && (
+                            {tx.id && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1668,7 +1805,7 @@ export default function AnalyticsPage() {
                                   setDeleteModalOpen(true);
                                 }}
                                 className="p-1 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
-                                title="Delete this credited transaction and deduct cash"
+                                title="Delete this transaction and sync wallet"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1682,19 +1819,33 @@ export default function AnalyticsPage() {
               )}
 
               {/* Close Button */}
-              <div className="pt-2 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const st = selectedStudentForBreakdown;
-                    setSelectedStudentForBreakdown(null);
-                    openCashModalForStudent(st);
-                  }}
-                  className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer flex items-center space-x-1.5"
-                >
-                  <Wallet className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Adjust Wallet Cash</span>
-                </button>
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const st = selectedStudentForBreakdown;
+                      setSelectedStudentForBreakdown(null);
+                      openCashModalForStudent(st);
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer flex items-center space-x-1.5"
+                  >
+                    <Wallet className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Adjust Wallet</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sid = selectedStudentForBreakdown.id;
+                      setSelectedStudentForBreakdown(null);
+                      openAddTxModal(sid);
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer flex items-center space-x-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Cash Transaction</span>
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSelectedStudentForBreakdown(null)}
@@ -2069,6 +2220,102 @@ export default function AnalyticsPage() {
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Add Cash / Earning Transaction Modal */}
+        {addTxModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+            <form
+              onSubmit={handleCreateWalletTransaction}
+              className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-base font-extrabold text-slate-900 flex items-center space-x-2">
+                  <Plus className="w-5 h-5 text-emerald-600" />
+                  <span>Add Cash / Earning Transaction</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAddTxModalOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Student</label>
+                  <select
+                    value={addTxStudentId}
+                    onChange={(e) => setAddTxStudentId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-900"
+                  >
+                    <option value="">Select student...</option>
+                    {(fundData?.students || []).map((st: any) => (
+                      <option key={st.id} value={st.id}>
+                        {st.fullName} ({st.sprStudentId || st.studentId}) — {st.className}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Type</label>
+                    <select
+                      value={addTxType}
+                      onChange={(e) => setAddTxType(e.target.value as 'EARNING' | 'ADJUSTMENT')}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-900"
+                    >
+                      <option value="EARNING">Earning (+₹)</option>
+                      <option value="ADJUSTMENT">Adjustment (+₹ / -₹)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Amount (₹)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={addTxAmount}
+                      onChange={(e) => setAddTxAmount(e.target.value)}
+                      required
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Description / Note</label>
+                  <input
+                    type="text"
+                    value={addTxDescription}
+                    onChange={(e) => setAddTxDescription(e.target.value)}
+                    placeholder="e.g. Islamic Exam Bonus / Manual Cash Credit"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setAddTxModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={addTxSubmitting}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs disabled:opacity-50 cursor-pointer"
+                >
+                  {addTxSubmitting ? 'Saving...' : 'Save Transaction'}
+                </button>
+              </div>
+            </form>
           </div>
         )}
 

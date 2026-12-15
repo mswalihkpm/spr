@@ -4,6 +4,7 @@ import { authenticateApiRequest } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
 import { Decimal } from '@prisma/client/runtime/library';
 import { invalidateEngineCache } from '@/lib/spr-engine';
+import { studentMeCache } from '@/lib/server-cache';
 import { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -384,6 +385,7 @@ export async function DELETE(req: NextRequest) {
 
     // Invalidate caches so SPR engine and Fund Analytics reflect adjustments immediately
     invalidateEngineCache();
+    studentMeCache.clear();
 
     // Log administrative audit action
     await logAuditAction({
@@ -412,6 +414,116 @@ export async function DELETE(req: NextRequest) {
     console.error('Error deleting transactions:', error);
     return NextResponse.json(
       { error: error.message || 'Failed to delete transactions.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const { user, errorResponse } = await authenticateApiRequest(req, 'ADMIN');
+    if (errorResponse) return errorResponse;
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json();
+    const { studentId, amount, type = 'EARNING', description } = body || {};
+
+    const numAmount = Number(amount);
+    if (!studentId || isNaN(numAmount) || numAmount === 0) {
+      return NextResponse.json(
+        { error: 'Valid studentId and non-zero amount are required.' },
+        { status: 400 }
+      );
+    }
+
+    const allowedTypes = new Set(['EARNING', 'ADJUSTMENT']);
+    const txType = allowedTypes.has(String(type).toUpperCase())
+      ? String(type).toUpperCase()
+      : 'EARNING';
+
+    const student = await prisma.student.findUnique({
+      where: { id: studentId },
+      include: { wallet: true },
+    });
+
+    if (!student) {
+      return NextResponse.json({ error: 'Student not found.' }, { status: 404 });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const currentBalance = student.wallet ? Number(student.wallet.balance) : 0;
+      const currentEarnings = student.wallet ? Number(student.wallet.totalEarnings) : 0;
+
+      const nextBalance = Math.max(0, Number((currentBalance + numAmount).toFixed(2)));
+      const nextEarnings =
+        numAmount > 0 && (txType === 'EARNING' || txType === 'ADJUSTMENT')
+          ? Number((currentEarnings + numAmount).toFixed(2))
+          : currentEarnings;
+
+      await tx.studentWallet.upsert({
+        where: { studentId: student.id },
+        create: {
+          studentId: student.id,
+          balance: new Decimal(nextBalance.toFixed(2)),
+          totalEarnings: new Decimal(nextEarnings.toFixed(2)),
+        },
+        update: {
+          balance: new Decimal(nextBalance.toFixed(2)),
+          totalEarnings: new Decimal(nextEarnings.toFixed(2)),
+        },
+      });
+
+      const ref = `TXN-ADMIN-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const transaction = await tx.walletTransaction.create({
+        data: {
+          reference: ref,
+          studentId: student.id,
+          type: txType,
+          amount: new Decimal(numAmount.toFixed(2)),
+          balanceBefore: new Decimal(currentBalance.toFixed(2)),
+          balanceAfter: new Decimal(nextBalance.toFixed(2)),
+          description:
+            (typeof description === 'string' && description.trim()) ||
+            (numAmount >= 0
+              ? `Admin Cash Credit (+₹${numAmount.toFixed(2)})`
+              : `Admin Cash Deduction (-₹${Math.abs(numAmount).toFixed(2)})`),
+          status: 'COMPLETED',
+        },
+      });
+
+      return { transaction, nextBalance, nextEarnings };
+    });
+
+    invalidateEngineCache();
+    studentMeCache.delete(student.id);
+
+    await logAuditAction({
+      userId: user.id,
+      userName: user.name,
+      action: 'ADMIN_ADD_WALLET_TRANSACTION',
+      entity: 'WalletTransaction',
+      entityId: result.transaction.id,
+      details: {
+        studentId: student.id,
+        studentName: student.fullName,
+        type: txType,
+        amount: numAmount,
+        description: result.transaction.description,
+      },
+      ipAddress: req.headers.get('x-forwarded-for') || req.ip,
+      userAgent: req.headers.get('user-agent'),
+    });
+
+    return NextResponse.json({
+      success: true,
+      transaction: result.transaction,
+      balance: result.nextBalance,
+      totalEarnings: result.nextEarnings,
+    });
+  } catch (error: any) {
+    console.error('Error adding wallet transaction:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to add wallet transaction.' },
       { status: 500 }
     );
   }

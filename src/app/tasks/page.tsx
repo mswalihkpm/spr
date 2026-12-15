@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminLayout from '@/components/layout/AdminLayout';
+import { computeNextSelection } from '@/lib/selection-utils';
 import {
   CheckSquare,
   Plus,
@@ -674,10 +675,19 @@ export default function AdminTasksPage() {
     }
   };
 
-  const toggleSelectRecord = (recordId: string) => {
-    setSelectedRecordIds((prev) =>
-      prev.includes(recordId) ? prev.filter((id) => id !== recordId) : [...prev, recordId]
+  const [lastRecordAnchorId, setLastRecordAnchorId] = useState<string | null>(null);
+
+  const toggleSelectRecord = (recordId: string, e?: React.MouseEvent) => {
+    const orderedIds = filteredAssociatedRecords.map((r) => r.id);
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      selectedRecordIds,
+      recordId,
+      lastRecordAnchorId,
+      e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined
     );
+    setSelectedRecordIds(nextSelected);
+    setLastRecordAnchorId(nextAnchor);
   };
 
   const toggleSelectAll = () => {
@@ -1355,13 +1365,21 @@ export default function AdminTasksPage() {
                               const isChecked = selectedRecordIds.includes(r.id);
 
                               return (
-                                <tr key={r.id} className={`hover:bg-slate-50/70 ${isChecked ? 'bg-emerald-50/40' : ''}`}>
-                                  <td className="py-3.5 px-3">
+                                <tr
+                                  key={r.id}
+                                  onClick={(e) => toggleSelectRecord(r.id, e)}
+                                  className={`hover:bg-slate-50/70 cursor-pointer select-none ${isChecked ? 'bg-emerald-50/40' : ''}`}
+                                >
+                                  <td className="py-3.5 px-3" onClick={(e) => e.stopPropagation()}>
                                     <input
                                       type="checkbox"
                                       checked={isChecked}
-                                      onChange={() => toggleSelectRecord(r.id)}
-                                      className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleSelectRecord(r.id, e);
+                                      }}
+                                      onChange={() => {}}
+                                      className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                                     />
                                   </td>
                                   <td className="py-3.5 px-4 font-bold text-slate-900">

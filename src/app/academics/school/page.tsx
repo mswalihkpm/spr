@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLayout from '@/components/layout/AdminLayout';
+import { computeNextSelection } from '@/lib/selection-utils';
 import OptimizedImage from '@/components/ui/OptimizedImage';
 import * as XLSX from 'xlsx';
 import {
@@ -282,10 +283,19 @@ export default function SchoolStudiesPage() {
     setSelectedRecordIds([]);
   };
 
-  const handleToggleSelectRecord = (id: string) => {
-    setSelectedRecordIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const [lastRecordAnchorId, setLastRecordAnchorId] = useState<string | null>(null);
+
+  const handleToggleSelectRecord = (id: string, e?: React.MouseEvent) => {
+    const orderedIds = paginatedRecords.map((r: any) => r.id);
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      selectedRecordIds,
+      id,
+      lastRecordAnchorId,
+      e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined
     );
+    setSelectedRecordIds(nextSelected);
+    setLastRecordAnchorId(nextAnchor);
   };
 
   // Bulk Delete Selected Records (Checkbox selection)
@@ -1349,15 +1359,20 @@ export default function SchoolStudiesPage() {
                       return (
                         <tr
                           key={r.id}
-                          className={`hover:bg-slate-50/80 transition-colors ${
+                          onClick={(e) => handleToggleSelectRecord(r.id, e)}
+                          className={`hover:bg-slate-50/80 transition-colors cursor-pointer select-none ${
                             isSelected ? 'bg-rose-50/60' : ''
                           }`}
                         >
-                          <td className="py-2.5 px-4 text-center">
+                          <td className="py-2.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
                               checked={isSelected}
-                              onChange={() => handleToggleSelectRecord(r.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSelectRecord(r.id, e);
+                              }}
+                              onChange={() => {}}
                               className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-600 cursor-pointer"
                             />
                           </td>

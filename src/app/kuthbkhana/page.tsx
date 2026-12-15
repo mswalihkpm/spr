@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { clearClientCache } from '@/lib/client-cache';
 import AdminLayout from '@/components/layout/AdminLayout';
+import { computeNextSelection } from '@/lib/selection-utils';
 import {
   BookOpen,
   Plus,
@@ -402,16 +403,25 @@ export default function KuthbkhanaPage() {
     }
   };
 
-  const handleToggleSelect = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const [lastAnchorId, setLastAnchorId] = useState<string | null>(null);
+
+  const handleToggleSelect = (id: string, e?: React.MouseEvent) => {
+    const orderedIds = filteredRecords.map((r) => r.id);
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      selectedIds,
+      id,
+      lastAnchorId,
+      e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined
     );
+    setSelectedIds(nextSelected);
+    setLastAnchorId(nextAnchor);
   };
 
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-    } catch {}
+    } catch { }
     clearClientCache();
     router.push('/login');
   };
@@ -508,11 +518,10 @@ export default function KuthbkhanaPage() {
         {/* Status Message */}
         {statusMsg && (
           <div
-            className={`p-4 rounded-2xl border text-xs flex items-center justify-between shadow-xs animate-fade-in ${
-              statusMsg.type === 'success'
+            className={`p-4 rounded-2xl border text-xs flex items-center justify-between shadow-xs animate-fade-in ${statusMsg.type === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                 : 'bg-rose-50 border-rose-200 text-rose-900'
-            }`}
+              }`}
           >
             <div className="flex items-center space-x-2.5">
               {statusMsg.type === 'success' ? (
@@ -643,22 +652,20 @@ export default function KuthbkhanaPage() {
               <button
                 type="button"
                 onClick={() => setTypeFilter('ALL')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition ${
-                  typeFilter === 'ALL'
+                className={`px-2.5 py-1 rounded-lg font-bold transition ${typeFilter === 'ALL'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 All ({records.length})
               </button>
               <button
                 type="button"
                 onClick={() => setTypeFilter('Muthala')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition flex items-center space-x-1 ${
-                  typeFilter === 'Muthala'
+                className={`px-2.5 py-1 rounded-lg font-bold transition flex items-center space-x-1 ${typeFilter === 'Muthala'
                     ? 'bg-white text-indigo-700 shadow-xs'
                     : 'text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 <BookOpen className="w-3 h-3 text-indigo-600" />
                 <span>Muthala ({muthalaCount})</span>
@@ -666,11 +673,10 @@ export default function KuthbkhanaPage() {
               <button
                 type="button"
                 onClick={() => setTypeFilter('Point picking')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition flex items-center space-x-1 ${
-                  typeFilter === 'Point picking'
+                className={`px-2.5 py-1 rounded-lg font-bold transition flex items-center space-x-1 ${typeFilter === 'Point picking'
                     ? 'bg-white text-amber-700 shadow-xs'
                     : 'text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 <Sparkles className="w-3 h-3 text-amber-600" />
                 <span>Point picking ({pointPickingCount})</span>
@@ -727,15 +733,19 @@ export default function KuthbkhanaPage() {
                     return (
                       <tr
                         key={r.id}
-                        className={`transition ${
-                          isSelected ? 'bg-blue-50/60' : 'hover:bg-slate-50'
-                        }`}
+                        onClick={(e) => handleToggleSelect(r.id, e)}
+                        className={`transition cursor-pointer select-none ${isSelected ? 'bg-blue-50/60' : 'hover:bg-slate-50'
+                          }`}
                       >
-                        <td className="py-3 px-4 text-center">
+                        <td className="py-3 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={() => handleToggleSelect(r.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleSelect(r.id, e);
+                            }}
+                            onChange={() => {}}
                             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer align-middle"
                           />
                         </td>
@@ -749,11 +759,10 @@ export default function KuthbkhanaPage() {
                         <td className="py-3 px-4">
                           <div className="flex items-center space-x-2 flex-wrap gap-y-1">
                             <span
-                              className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border ${
-                                parsed.type === 'Point picking'
+                              className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border ${parsed.type === 'Point picking'
                                   ? 'bg-amber-50 text-amber-700 border-amber-200'
                                   : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                              }`}
+                                }`}
                             >
                               {parsed.type === 'Point picking' ? (
                                 <>
@@ -838,309 +847,307 @@ export default function KuthbkhanaPage() {
           )}
         </div>
 
-      {/* Record Add / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto animate-scale-in flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-xl bg-blue-900 p-1 flex items-center justify-center text-white">
-                  <BookOpen className="w-4 h-4 text-gold-400" />
+        {/* Record Add / Edit Modal */}
+        {modalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto animate-fade-in">
+            <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto animate-scale-in flex flex-col">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+                <div className="flex items-center space-x-2">
+                  <div className="w-8 h-8 rounded-xl bg-blue-900 p-1 flex items-center justify-center text-white">
+                    <BookOpen className="w-4 h-4 text-gold-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">
+                      {editingRecord ? 'Edit Kuthbkhana Record' : 'Record Kuthbkhana Milestone'}
+                    </h3>
+                    <p className="text-[10px] text-slate-500">Muthala or Point picking entry</p>
+                  </div>
                 </div>
+                <button
+                  onClick={() => setModalOpen(false)}
+                  className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <ModalLoadingBar loading={saving} text="Recording Kuthbkhana score..." color="blue" />
+
+              <form onSubmit={handleSaveRecord} className="mt-4 space-y-3.5 flex-1 flex flex-col">
+                {/* Type Selection: Muthala vs Point picking */}
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">
-                    {editingRecord ? 'Edit Kuthbkhana Record' : 'Record Kuthbkhana Milestone'}
-                  </h3>
-                  <p className="text-[10px] text-slate-500">Muthala or Point picking entry</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <ModalLoadingBar loading={saving} text="Recording Kuthbkhana score..." color="blue" />
-
-            <form onSubmit={handleSaveRecord} className="mt-4 space-y-3.5 flex-1 flex flex-col">
-              {/* Type Selection: Muthala vs Point picking */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Record Type / Activity *
-                </label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200/80">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, type: 'Muthala' })}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${
-                      formData.type === 'Muthala'
-                        ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Muthala</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, type: 'Point picking' })}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${
-                      formData.type === 'Point picking'
-                        ? 'bg-white text-amber-700 shadow-xs border border-amber-200'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Point picking</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Student Selector */}
-              <div>
-                <SearchableStudentSelect
-                  students={students}
-                  value={formData.studentId}
-                  onChange={(stId) => setFormData({ ...formData, studentId: stId })}
-                  required
-                  label="Select Student"
-                  placeholder="Search student by name or SPR ID..."
-                />
-              </div>
-
-              {/* Book / Subject Name */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Book Name / Topic *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder={
-                    formData.type === 'Muthala'
-                      ? 'e.g. Fath-ul-Mueen, Tafseer Al-Jalalayn, Ihya Uloom...'
-                      : 'e.g. Arabic Syntax rules, Fiqh terminology...'
-                  }
-                  value={formData.kithabName}
-                  onChange={(e) => setFormData({ ...formData, kithabName: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
-                />
-
-                {/* Classical Book Suggestions */}
-                <div className="mt-1.5 flex items-center gap-1 flex-wrap">
-                  <span className="text-[9px] font-bold text-slate-400">
-                    {formData.type === 'Point picking' ? 'Topic suggestions:' : 'Kithab suggestions:'}
-                  </span>
-                  {(formData.type === 'Point picking' ? POINT_PICKING_SUGGESTIONS : MUTHALA_SUGGESTIONS).slice(0, 5).map((item) => (
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Record Type / Activity *
+                  </label>
+                  <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200/80">
                     <button
-                      key={item}
                       type="button"
-                      onClick={() => setFormData({ ...formData, kithabName: item.split(' (')[0] })}
-                      className="text-[9px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-1.5 py-0.5 rounded-md transition cursor-pointer"
+                      onClick={() => setFormData({ ...formData, type: 'Muthala' })}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${formData.type === 'Muthala'
+                          ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200'
+                          : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
-                      {item.split(' (')[0]}
+                      <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Muthala</span>
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Optional Notes */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Notes / Details <span className="text-[10px] font-normal text-slate-400">(Optional)</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Completed Chapter 1, Special points noted..."
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
-
-              {/* Pages Read, Awarded Points & Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Pages Read <span className="text-[10px] font-normal text-slate-400">(Auto-calc)</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    placeholder="e.g. 50"
-                    value={formData.pagesRead}
-                    onChange={(e) => handlePagesReadChange(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
-                  />
-                  <span className="text-[9px] text-slate-400 mt-0.5 block truncate">
-                    {formData.pagesRead ? `(${formData.pagesRead}÷10)×${baseMarkPer10Pages}` : `${baseMarkPer10Pages} pt/10pg`}
-                  </span>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, type: 'Point picking' })}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${formData.type === 'Point picking'
+                          ? 'bg-white text-amber-700 shadow-xs border border-amber-200'
+                          : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Point picking</span>
+                    </button>
+                  </div>
                 </div>
 
+                {/* Student Selector */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Awarded Points *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    max="500"
+                  <SearchableStudentSelect
+                    students={students}
+                    value={formData.studentId}
+                    onChange={(stId) => setFormData({ ...formData, studentId: stId })}
                     required
-                    value={formData.points}
-                    onChange={(e) => setFormData({ ...formData, points: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
+                    label="Select Student"
+                    placeholder="Search student by name or SPR ID..."
                   />
-                  <span className="text-[9px] text-slate-400 mt-0.5 block">
-                    SPR Points
-                  </span>
                 </div>
 
+                {/* Book / Subject Name */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Date <span className="text-[10px] font-normal text-slate-400">(Auto Today)</span>
+                    Book Name / Topic *
                   </label>
                   <input
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                    type="text"
+                    required
+                    placeholder={
+                      formData.type === 'Muthala'
+                        ? 'e.g. Fath-ul-Mueen, Tafseer Al-Jalalayn, Ihya Uloom...'
+                        : 'e.g. Arabic Syntax rules, Fiqh terminology...'
+                    }
+                    value={formData.kithabName}
+                    onChange={(e) => setFormData({ ...formData, kithabName: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+
+                  {/* Classical Book Suggestions */}
+                  <div className="mt-1.5 flex items-center gap-1 flex-wrap">
+                    <span className="text-[9px] font-bold text-slate-400">
+                      {formData.type === 'Point picking' ? 'Topic suggestions:' : 'Kithab suggestions:'}
+                    </span>
+                    {(formData.type === 'Point picking' ? POINT_PICKING_SUGGESTIONS : MUTHALA_SUGGESTIONS).slice(0, 5).map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, kithabName: item.split(' (')[0] })}
+                        className="text-[9px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-1.5 py-0.5 rounded-md transition cursor-pointer"
+                      >
+                        {item.split(' (')[0]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Optional Notes */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Notes / Details <span className="text-[10px] font-normal text-slate-400">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Completed Chapter 1, Special points noted..."
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
                   />
-                  <span className="text-[9px] text-slate-400 mt-0.5 block">
-                    Automatic date
-                  </span>
                 </div>
-              </div>
 
-              {/* Actions */}
-              <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs pt-3 border-t border-slate-100 flex items-center justify-end space-x-2 mt-auto z-10">
+                {/* Pages Read, Awarded Points & Date */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Pages Read <span className="text-[10px] font-normal text-slate-400">(Auto-calc)</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="e.g. 50"
+                      value={formData.pagesRead}
+                      onChange={(e) => handlePagesReadChange(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                    <span className="text-[9px] text-slate-400 mt-0.5 block truncate">
+                      {formData.pagesRead ? `(${formData.pagesRead}÷10)×${baseMarkPer10Pages}` : `${baseMarkPer10Pages} pt/10pg`}
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Awarded Points *
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      max="500"
+                      required
+                      value={formData.points}
+                      onChange={(e) => setFormData({ ...formData, points: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                    <span className="text-[9px] text-slate-400 mt-0.5 block">
+                      SPR Points
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Date <span className="text-[10px] font-normal text-slate-400">(Auto Today)</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.date}
+                      onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                    <span className="text-[9px] text-slate-400 mt-0.5 block">
+                      Automatic date
+                    </span>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs pt-3 border-t border-slate-100 flex items-center justify-end space-x-2 mt-auto z-10">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center space-x-1.5 disabled:opacity-50 transition active:scale-95 cursor-pointer"
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                        <span>Saving Record...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 text-blue-200" />
+                        <span>{editingRecord ? 'Update Record' : 'Save Record'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Bulk Delete Confirmation Modal */}
+        {confirmBulkDeleteOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+            <div className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4 animate-scale-in">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <Trash2 className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-black text-slate-900">Delete {selectedIds.length} Records?</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Are you sure you want to permanently remove these {selectedIds.length} Kuthbkhana records? Student SPR points will be recalculated immediately.
+                </p>
+              </div>
+              <div className="flex items-center justify-center space-x-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer transition"
+                  onClick={() => setConfirmBulkDeleteOpen(false)}
+                  disabled={bulkDeleting}
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center space-x-1.5 disabled:opacity-50 transition active:scale-95 cursor-pointer"
+                  type="button"
+                  onClick={handleBulkDelete}
+                  disabled={bulkDeleting}
+                  className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center space-x-1.5 disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? (
+                  {bulkDeleting ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                      <span>Saving Record...</span>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <span>Deleting {selectedIds.length} Record(s)...</span>
                     </>
                   ) : (
                     <>
-                      <Save className="w-4 h-4 text-blue-200" />
-                      <span>{editingRecord ? 'Update Record' : 'Save Record'}</span>
+                      <Trash2 className="w-4 h-4 text-rose-200" />
+                      <span>Confirm Delete ({selectedIds.length})</span>
                     </>
                   )}
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Bulk Delete Confirmation Modal */}
-      {confirmBulkDeleteOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4 animate-scale-in">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-black text-slate-900">Delete {selectedIds.length} Records?</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Are you sure you want to permanently remove these {selectedIds.length} Kuthbkhana records? Student SPR points will be recalculated immediately.
-              </p>
-            </div>
-            <div className="flex items-center justify-center space-x-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmBulkDeleteOpen(false)}
-                disabled={bulkDeleting}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleBulkDelete}
-                disabled={bulkDeleting}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center space-x-1.5 disabled:opacity-50 cursor-pointer"
-              >
-                {bulkDeleting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
-                    <span>Deleting {selectedIds.length} Record(s)...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4 text-rose-200" />
-                    <span>Confirm Delete ({selectedIds.length})</span>
-                  </>
-                )}
-              </button>
             </div>
           </div>
-        </div>
-      )}
-      {/* Recalculate Points Confirmation Modal */}
-      {recalcConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4 animate-scale-in">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-              <RotateCcw className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-black text-slate-900">Recalculate All Kuthbkhana Points?</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                This will recalculate awarded points for all historical records containing a recorded page count using the formula:
-                <br />
-                <span className="font-mono font-bold text-blue-900 mt-1 inline-block bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200">
-                  (Pages Read ÷ 10) × {baseMarkPer10Pages} Base Mark
-                </span>
-                <br />
-                All student SPR leaderboard totals will be refreshed immediately.
-              </p>
-            </div>
-            <div className="flex items-center justify-center space-x-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setRecalcConfirmOpen(false)}
-                disabled={recalculating}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleRecalculateAllPoints}
-                disabled={recalculating}
-                className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow-md flex items-center space-x-1.5 disabled:opacity-50 cursor-pointer active:scale-95"
-              >
-                {recalculating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                    <span>Recalculating Points...</span>
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Confirm Recalculate</span>
-                  </>
-                )}
-              </button>
+        )}
+        {/* Recalculate Points Confirmation Modal */}
+        {recalcConfirmOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+            <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4 animate-scale-in">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+                <RotateCcw className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-black text-slate-900">Recalculate All Kuthbkhana Points?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  This will recalculate awarded points for all historical records containing a recorded page count using the formula:
+                  <br />
+                  <span className="font-mono font-bold text-blue-900 mt-1 inline-block bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200">
+                    (Pages Read ÷ 10) × {baseMarkPer10Pages} Base Mark
+                  </span>
+                  <br />
+                  All student SPR leaderboard totals will be refreshed immediately.
+                </p>
+              </div>
+              <div className="flex items-center justify-center space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRecalcConfirmOpen(false)}
+                  disabled={recalculating}
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRecalculateAllPoints}
+                  disabled={recalculating}
+                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow-md flex items-center space-x-1.5 disabled:opacity-50 cursor-pointer active:scale-95"
+                >
+                  {recalculating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
+                      <span>Recalculating Points...</span>
+                    </>
+                  ) : (
+                    <>
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Confirm Recalculate</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
       </div>
     </AdminLayout>
   );

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminLayout from '@/components/layout/AdminLayout';
+import { computeNextSelection } from '@/lib/selection-utils';
 import {
   Users,
   Search,
@@ -311,10 +312,19 @@ export default function StudentsPage() {
     }
   };
 
-  const handleToggleSelectStudent = (id: string) => {
-    setSelectedStudentIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const [lastStudentAnchorId, setLastStudentAnchorId] = useState<string | null>(null);
+
+  const handleToggleSelectStudent = (id: string, e?: React.MouseEvent) => {
+    const orderedIds = students.map((s) => s.id);
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      selectedStudentIds,
+      id,
+      lastStudentAnchorId,
+      e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined
     );
+    setSelectedStudentIds(nextSelected);
+    setLastStudentAnchorId(nextAnchor);
   };
 
   const handleSelectAllMatching = async () => {
@@ -699,12 +709,20 @@ export default function StudentsPage() {
                   students.map((st) => {
                     const isSelected = selectedStudentIds.includes(st.id);
                     return (
-                      <tr key={st.id} className={`hover:bg-slate-50 transition-colors group ${isSelected ? 'bg-rose-50/50' : ''}`}>
-                        <td className="py-3 px-4 text-center">
+                      <tr
+                        key={st.id}
+                        onClick={(e) => handleToggleSelectStudent(st.id, e)}
+                        className={`hover:bg-slate-50 transition-colors group cursor-pointer select-none ${isSelected ? 'bg-rose-50/50' : ''}`}
+                      >
+                        <td className="py-3 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={() => handleToggleSelectStudent(st.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleSelectStudent(st.id, e);
+                            }}
+                            onChange={() => {}}
                             className="w-4 h-4 rounded text-blue-600 focus:ring-blue-600 cursor-pointer"
                           />
                         </td>
@@ -809,7 +827,11 @@ export default function StudentsPage() {
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() => handleToggleSelectStudent(st.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleSelectStudent(st.id, e);
+                          }}
+                          onChange={() => {}}
                           className="w-4 h-4 rounded text-blue-600 focus:ring-blue-600 cursor-pointer mt-0.5 shrink-0"
                         />
                         <StudentAvatar photoUrl={st.photoUrl} name={st.fullName} size="md" className="shrink-0 ring-1 ring-slate-200" />

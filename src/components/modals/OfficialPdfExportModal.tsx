@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import CustomSelect from '@/components/ui/CustomSelect';
 import { getAcademicMasterData } from '@/lib/academic-client';
+import { computeNextSelection } from '@/lib/selection-utils';
 
 interface OfficialPdfExportModalProps {
   isOpen: boolean;
@@ -237,10 +238,19 @@ export default function OfficialPdfExportModal({
     });
   }, [pickerStudents, pickerClassFilter, pickerSearch]);
 
-  const handleTogglePickerStudent = (id: string) => {
-    setManualStudentIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const [lastPickerAnchorId, setLastPickerAnchorId] = useState<string | null>(null);
+
+  const handleTogglePickerStudent = (id: string, e?: React.MouseEvent) => {
+    const orderedIds = filteredPickerStudents.map((s) => s.id).filter(Boolean);
+    const { nextSelected, nextAnchor } = computeNextSelection(
+      orderedIds,
+      manualStudentIds,
+      id,
+      lastPickerAnchorId,
+      e ? { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey } : undefined
     );
+    setManualStudentIds(nextSelected);
+    setLastPickerAnchorId(nextAnchor);
   };
 
   const handleSelectAllFilteredPicker = () => {
@@ -1030,9 +1040,10 @@ export default function OfficialPdfExportModal({
                         {filteredPickerStudents.map((st) => {
                           const checked = manualSelectedSet.has(st.id);
                           return (
-                            <label
+                            <div
                               key={st.id}
-                              className={`px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition ${
+                              onClick={(e) => handleTogglePickerStudent(st.id, e)}
+                              className={`px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer select-none transition ${
                                 checked
                                   ? 'bg-sky-50/90 dark:bg-sky-950/30'
                                   : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
@@ -1042,7 +1053,11 @@ export default function OfficialPdfExportModal({
                                 <input
                                   type="checkbox"
                                   checked={checked}
-                                  onChange={() => handleTogglePickerStudent(st.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleTogglePickerStudent(st.id, e);
+                                  }}
+                                  onChange={() => {}}
                                   className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0"
                                 />
                                 <div className="min-w-0">
@@ -1065,7 +1080,7 @@ export default function OfficialPdfExportModal({
                                   Selected
                                 </span>
                               )}
-                            </label>
+                            </div>
                           );
                         })}
                       </div>
