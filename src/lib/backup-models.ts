@@ -23,6 +23,7 @@ export const BACKUP_MODELS_ORDER = [
   'pointCorrectionReason',
   'studentSavedFilter',
   'studentBriefNoteTemplate',
+  'storeProduct',
 
   // Tier 1: Direct children of Tier 0
   'session',
@@ -59,6 +60,7 @@ export const BACKUP_MODELS_ORDER = [
   'studentTaskRecord',
   'questionnaireResponse',
   'studentPointAdjustment',
+  'storeOrder',
 
   // Tier 3: Leaf transactional / performance tables
   'performanceRecord',
@@ -66,6 +68,7 @@ export const BACKUP_MODELS_ORDER = [
   'walletTransaction',
   'taskRewardLedger',
   'taskPointsLedger',
+  'storeOrderItem',
 ] as const;
 
 export type BackupModelName = (typeof BACKUP_MODELS_ORDER)[number];

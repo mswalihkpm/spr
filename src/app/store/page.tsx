@@ -19,11 +19,17 @@ import {
   ShieldCheck,
   Camera,
   QrCode,
+  Package,
+  Clock,
+  BarChart3,
 } from 'lucide-react';
 import VideoLoader from '@/components/ui/VideoLoader';
 import StoreQrScannerModal from '@/components/store/StoreQrScannerModal';
+import AdminStoreCatalogOrders, { AdminStoreSubTab } from '@/components/store/AdminStoreCatalogOrders';
 
 export default function StoreManagementPage() {
+  const [activeTab, setActiveTab] = useState<AdminStoreSubTab | 'LEDGER'>('ORDERS_PENDING');
+  const [pendingOrdersCount, setPendingOrdersCount] = useState<number>(0);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -205,6 +211,88 @@ export default function StoreManagementPage() {
           </div>
         )}
 
+        {/* Store Section Navigation Tabs */}
+        <div className="flex overflow-x-auto space-x-1.5 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-subtle">
+          <button
+            type="button"
+            onClick={() => setActiveTab('ORDERS_PENDING')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              activeTab === 'ORDERS_PENDING'
+                ? 'bg-madin-900 text-white shadow-md'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>Order Requests</span>
+            {pendingOrdersCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">
+                {pendingOrdersCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('PRODUCTS')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              activeTab === 'PRODUCTS'
+                ? 'bg-madin-900 text-white shadow-md'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Products</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('ORDERS_PROCESSED')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              activeTab === 'ORDERS_PROCESSED'
+                ? 'bg-madin-900 text-white shadow-md'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <Package className="w-3.5 h-3.5" />
+            <span>Proceeded Orders</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('TOTALS')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              activeTab === 'TOTALS'
+                ? 'bg-madin-900 text-white shadow-md'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>Detailed Totals</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('LEDGER')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              activeTab === 'LEDGER'
+                ? 'bg-madin-900 text-white shadow-md'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <CreditCard className="w-3.5 h-3.5" />
+            <span>Store Fund Ledger</span>
+          </button>
+        </div>
+
+        {activeTab !== 'LEDGER' && (
+          <AdminStoreCatalogOrders
+            activeSubTab={activeTab}
+            onPendingCountChange={setPendingOrdersCount}
+          />
+        )}
+
+        {activeTab === 'LEDGER' && (
+          <>
         {/* Store Metrics Overview */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-subtle">
@@ -384,6 +472,8 @@ export default function StoreManagementPage() {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* Usage Deduction Modal */}

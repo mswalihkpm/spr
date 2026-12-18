@@ -18,6 +18,7 @@ import {
   X,
   Bell,
   RefreshCw,
+  ShoppingBag,
 } from 'lucide-react';
 import { clearClientCache, getCachedStudentDashboard, setCachedStudentDashboard } from '@/lib/client-cache';
 import StudentAvatar from '@/components/ui/StudentAvatar';
@@ -43,6 +44,8 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
     pathname.startsWith('/student/cash') ||
     pathname === '/student/tasks' ||
     pathname.startsWith('/student/tasks') ||
+    pathname === '/student/store' ||
+    pathname.startsWith('/student/store') ||
     pathname === '/student/activities' ||
     pathname.startsWith('/student/activities') ||
     pathname === '/student/id-card' ||
@@ -189,6 +192,12 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
       label: 'Cash Account',
       icon: Wallet,
       active: pathname === '/student/cash',
+    },
+    {
+      href: '/student/store',
+      label: 'Store',
+      icon: ShoppingBag,
+      active: pathname.startsWith('/student/store'),
     },
     {
       href: '/student/tasks',

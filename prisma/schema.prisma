@@ -146,6 +146,7 @@ model Student {
   questionnaireResponses QuestionnaireResponse[]
   pointAdjustments   StudentPointAdjustment[]
   qrToken            StudentQrToken?
+  storeOrders        StoreOrder[]
 
   @@index([classId])
   @@index([schoolId])
@@ -1064,6 +1065,58 @@ model StudentQrToken {
   @@index([qrToken])
   @@index([qrTokenHash])
   @@index([status])
+}
+
+model StoreProduct {
+  id          String           @id @default(cuid())
+  name        String
+  description String?
+  price       Decimal          @db.Decimal(10, 2)
+  stock       Int?             // null = unlimited / stock not tracked
+  imageUrl    String?
+  isVisible   Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  orderItems  StoreOrderItem[]
+
+  @@index([isVisible])
+  @@index([createdAt])
+}
+
+model StoreOrder {
+  id               String           @id @default(cuid())
+  orderNumber      String           @unique
+  studentId        String
+  student          Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  totalAmount      Decimal          @db.Decimal(12, 2)
+  status           String           @default("PENDING") // PENDING, PURCHASED, OUT_OF_STOCK
+  processedById    String?
+  processedByEmail String?
+  processedAt      DateTime?
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  items            StoreOrderItem[]
+
+  @@index([studentId])
+  @@index([status, createdAt])
+}
+
+model StoreOrderItem {
+  id              String        @id @default(cuid())
+  orderId         String
+  order           StoreOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String?
+  product         StoreProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName     String
+  productImageUrl String?
+  unitPrice       Decimal       @db.Decimal(10, 2)
+  quantity        Int           @default(1)
+  lineTotal       Decimal       @db.Decimal(12, 2)
+  createdAt       DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 
