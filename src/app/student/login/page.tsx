@@ -535,7 +535,7 @@ export default function StudentLoginPage() {
                         required
                         value={forgotEightDigitId}
                         onChange={(e) => setForgotEightDigitId(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                        placeholder="e.g. 65323557"
+                        placeholder="Enter 8-digit Number ID"
                         className="block w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-madin-900 focus:bg-white transition-all tracking-wider"
                       />
                     </div>
