@@ -107,6 +107,14 @@ export const QUESTIONNAIRES_DATA = [
         displayOrder: 10,
         options: ['Guardian Phone', 'Student Phone', 'Email', 'Institutional Contact'],
       },
+      {
+        questionId: 'q1_date_of_birth',
+        title: 'Date of Birth',
+        description: 'Enter your official date of birth (used for your Student ID Card and account recovery).',
+        questionType: 'DATE',
+        isRequired: true,
+        displayOrder: 11,
+      },
     ],
   },
   {

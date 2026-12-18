@@ -398,6 +398,18 @@ export default function StudentSettingsPage() {
                     {familyPersonalDetails?.preferredContact || student?.preferredContact || '—'}
                   </span>
                 </div>
+
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
+                  <span className="text-slate-400 font-semibold block uppercase text-[10px]">Date of Birth</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white mt-0.5 block truncate">
+                    {(() => {
+                      const rawDob = familyPersonalDetails?.dateOfBirth || student?.dateOfBirth;
+                      if (!rawDob) return 'Not provided';
+                      const m = String(rawDob).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                      return m ? `${m[3]}/${m[2]}/${m[1]}` : rawDob;
+                    })()}
+                  </span>
+                </div>
               </div>
             </div>
           );

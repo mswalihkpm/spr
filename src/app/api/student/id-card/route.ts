@@ -72,6 +72,9 @@ export async function GET(req: NextRequest) {
       findAns(['guardian_phone', 'guardian_contact', 'parent_phone']) ||
       null;
     const resolvedEmail = studentRecord.studentEmail || findAns(['student_email', 'email']) || null;
+    const rawDob = findAns(['date_of_birth', 'dob', 'birth']) || null;
+    const dobMatch = rawDob ? rawDob.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+    const resolvedDob = dobMatch ? `${dobMatch[3]}/${dobMatch[2]}/${dobMatch[1]}` : rawDob;
 
     // Get or create permanent secure QR token
     const { qrToken, qrPayload } = await getOrCreateStudentQrToken(studentRecord.id);
@@ -98,6 +101,7 @@ export async function GET(req: NextRequest) {
       location: [resolvedPlace, resolvedDistrict].filter(Boolean).join(', ') || '—',
       phone: resolvedPhone || '—',
       email: resolvedEmail || '—',
+      dateOfBirth: resolvedDob,
       qrToken,
       qrPayload,
       qrDataUrl,

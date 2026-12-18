@@ -41,6 +41,7 @@ export interface IdCardData {
   location?: string;
   phone?: string;
   email?: string;
+  dateOfBirth?: string | null;
   qrToken?: string;
   qrPayload?: string;
   qrDataUrl: string;
@@ -409,7 +410,7 @@ export default function DigitalStudentIdCard({
             </div>
 
             {/* DETAILS: LARGER TEXT SIZE WITH WRAPPING + SCHOOL NAME INCLUDED */}
-            <div className="mt-1.5 space-y-1 text-[11px] text-slate-700 font-medium leading-[1.28]">
+            <div className="mt-1 space-y-0.5 text-[10.5px] text-slate-700 font-medium leading-[1.24]">
               <div className="flex items-start space-x-1.5">
                 <Building2 className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
                 <div className="min-w-0 break-words whitespace-normal">
@@ -441,6 +442,16 @@ export default function DigitalStudentIdCard({
                   <span className="font-bold text-slate-800 font-mono">{displayEmail}</span>
                 </div>
               </div>
+
+              {data.dateOfBirth && data.dateOfBirth !== '—' && (
+                <div className="flex items-start space-x-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
+                  <div className="min-w-0 break-words whitespace-normal">
+                    <span className="text-slate-400 text-[9.5px] uppercase font-bold mr-1">DOB:</span>
+                    <span className="font-bold text-slate-800 font-mono">{data.dateOfBirth}</span>
+                  </div>
+                </div>
+              )}
 
               {data.fatherName && data.fatherName !== '—' && (
                 <div className="flex items-start space-x-1.5">

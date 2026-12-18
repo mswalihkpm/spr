@@ -33,6 +33,7 @@ export interface StudentIdCardRecord {
   location: string;
   phone: string;
   email: string;
+  dateOfBirth?: string | null;
   qrToken: string;
   qrPayload: string;
   qrDataUrl?: string;
@@ -233,6 +234,10 @@ export async function fetchIdCardRecords(
         st.studentEmail ||
         findPersonalFamilyAnswer(pfAnswers, ['student_email', 'email']) ||
         null;
+      const rawDob =
+        findPersonalFamilyAnswer(pfAnswers, ['date_of_birth', 'dob', 'birth']) || null;
+      const dobMatch = rawDob ? rawDob.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+      const resolvedDob = dobMatch ? `${dobMatch[3]}/${dobMatch[2]}/${dobMatch[1]}` : rawDob;
 
       let qrToken: string;
       let qrPayload: string;
@@ -275,6 +280,7 @@ export async function fetchIdCardRecords(
           [resolvedPlace, resolvedDistrict].filter(Boolean).join(', ') || '—',
         phone: resolvedPhone || '—',
         email: resolvedEmail || '—',
+        dateOfBirth: resolvedDob,
         qrToken,
         qrPayload,
         ...(qrDataUrl ? { qrDataUrl } : {}),

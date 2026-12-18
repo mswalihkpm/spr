@@ -323,6 +323,7 @@ export default function QuestionnaireRunnerPage() {
                     const rawType = (q.questionType || '').toUpperCase().trim();
                     const isPhone = rawType === 'PHONE' || rawType === 'TEL';
                     const isEmail = rawType === 'EMAIL';
+                    const isDate = rawType === 'DATE';
                     const isLongText = rawType === 'LONG_TEXT' || rawType === 'TEXTAREA' || rawType === 'PARAGRAPH';
                     const isYesNo = rawType === 'YES_NO' || rawType === 'BOOLEAN';
                     const isSingleSelect =
@@ -378,6 +379,20 @@ export default function QuestionnaireRunnerPage() {
                           onChange={(e) => handleFieldChange(q.questionId, e.target.value)}
                           placeholder="e.g. student@madin.edu"
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-600 outline-none transition disabled:opacity-60"
+                        />
+                      );
+                    }
+
+                    // 2b. DATE INPUT
+                    if (isDate) {
+                      return (
+                        <input
+                          type="date"
+                          disabled={isLocked}
+                          value={currentVal || ''}
+                          max={new Date().toISOString().slice(0, 10)}
+                          onChange={(e) => handleFieldChange(q.questionId, e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-600 outline-none transition disabled:opacity-60 font-mono"
                         />
                       );
                     }

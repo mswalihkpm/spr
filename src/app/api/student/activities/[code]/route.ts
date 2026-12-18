@@ -27,6 +27,34 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
       return NextResponse.json({ error: 'Questionnaire not found' }, { status: 404 });
     }
 
+    // Ensure Date of Birth question exists on PERSONAL_FAMILY in live databases
+    if (
+      code.toUpperCase() === 'PERSONAL_FAMILY' &&
+      !questionnaire.questions.some(
+        (q) =>
+          q.questionId === 'q1_date_of_birth' ||
+          q.questionId.toLowerCase().includes('date_of_birth') ||
+          q.title.toLowerCase().includes('date of birth')
+      )
+    ) {
+      try {
+        const createdDobQ = await prisma.questionnaireQuestion.create({
+          data: {
+            questionnaireId: questionnaire.id,
+            questionId: 'q1_date_of_birth',
+            title: 'Date of Birth',
+            description: 'Enter your official date of birth (used for your Student ID Card and account recovery).',
+            questionType: 'DATE',
+            isRequired: true,
+            displayOrder: (questionnaire.questions[questionnaire.questions.length - 1]?.displayOrder || 10) + 1,
+          },
+        });
+        questionnaire.questions.push(createdDobQ);
+      } catch {
+        // Ignore race condition if created concurrently
+      }
+    }
+
     const studentRecord = await prisma.student.findUnique({
       where: { id: student.studentId },
       include: { class: true },

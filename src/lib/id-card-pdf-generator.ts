@@ -1246,6 +1246,16 @@ function drawFrontCard(
       },
     ];
 
+    if (card.dateOfBirth && card.dateOfBirth !== '—') {
+      detailItems.push({
+        kind: 'place',
+        label: 'DOB:',
+        value: card.dateOfBirth,
+        mono: true,
+        maxLines: 1,
+      });
+    }
+
     if (card.fatherName && card.fatherName !== '—') {
       detailItems.push({
         kind: 'guardian',

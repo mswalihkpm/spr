@@ -98,6 +98,7 @@ export async function GET(req: NextRequest) {
       const resolvedStudentEmail = studentRecord?.studentEmail || findAns(['student_email', 'email']) || null;
       const resolvedResidential = studentRecord?.residentialStatus || findAns(['residential_status', 'residential', 'hostel']) || null;
       const resolvedContactMethod = studentRecord?.preferredContact || findAns(['preferred_contact', 'contact_method']) || null;
+      const resolvedDateOfBirth = findAns(['date_of_birth', 'dob', 'birth']) || null;
 
       const isFamilyCompleted = Boolean(
         pfResponse?.status === 'SUBMITTED' ||
@@ -106,7 +107,8 @@ export async function GET(req: NextRequest) {
         resolvedMother ||
         resolvedPlace ||
         resolvedDistrict ||
-        resolvedHouse
+        resolvedHouse ||
+        resolvedDateOfBirth
       );
 
       const familyPersonalDetails = isFamilyCompleted
@@ -126,6 +128,7 @@ export async function GET(req: NextRequest) {
             district: resolvedDistrict,
             residentialStatus: resolvedResidential,
             preferredContact: resolvedContactMethod,
+            dateOfBirth: resolvedDateOfBirth,
             isProfileLocked: false,
           }
         : {
@@ -147,6 +150,7 @@ export async function GET(req: NextRequest) {
             district: resolvedDistrict,
             residentialStatus: resolvedResidential,
             preferredContact: resolvedContactMethod,
+            dateOfBirth: resolvedDateOfBirth,
             isProfileLocked: false,
             photoUrl: studentRecord?.photoUrl || (student as any)?.photoUrl || null,
             className: studentRecord?.class?.name || student.className,
@@ -613,6 +617,7 @@ export async function GET(req: NextRequest) {
     const resolvedStudentEmailFull = studentRecord?.studentEmail || findFullAns(['student_email', 'email']) || null;
     const resolvedResidentialFull = studentRecord?.residentialStatus || findFullAns(['residential_status', 'residential', 'hostel']) || null;
     const resolvedContactMethodFull = studentRecord?.preferredContact || findFullAns(['preferred_contact', 'contact_method']) || null;
+    const resolvedDateOfBirthFull = findFullAns(['date_of_birth', 'dob', 'birth']) || null;
 
     const isFamilyCompleted = Boolean(
       pfResponse?.status === 'SUBMITTED' ||
@@ -621,7 +626,8 @@ export async function GET(req: NextRequest) {
       resolvedMotherFull ||
       resolvedPlaceFull ||
       resolvedDistrictFull ||
-      resolvedHouseFull
+      resolvedHouseFull ||
+      resolvedDateOfBirthFull
     );
 
     const familyPersonalDetails = isFamilyCompleted
@@ -641,6 +647,7 @@ export async function GET(req: NextRequest) {
           district: resolvedDistrictFull,
           residentialStatus: resolvedResidentialFull,
           preferredContact: resolvedContactMethodFull,
+          dateOfBirth: resolvedDateOfBirthFull,
           isProfileLocked: false,
         }
       : {

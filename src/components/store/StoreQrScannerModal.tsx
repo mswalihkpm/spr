@@ -61,28 +61,51 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
   const [deductErrorMsg, setDeductErrorMsg] = useState<string | null>(null);
 
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const isHandlingScanRef = useRef<boolean>(false);
   const scannerContainerId = 'spr-store-qr-reader';
   const manualInputRef = useRef<HTMLInputElement>(null);
+
+  const resetAllScannerState = () => {
+    isHandlingScanRef.current = false;
+    setScannedResult(null);
+    setErrorMsg(null);
+    setCameraError(null);
+    setDeductSuccessMsg(null);
+    setDeductErrorMsg(null);
+    setDeductAmount('');
+    setDeductNotes('');
+    setManualSprId('');
+    setLoading(false);
+    setActiveTab('CAMERA');
+  };
+
+  const handleClose = async () => {
+    await stopScanner();
+    resetAllScannerState();
+    onClose();
+  };
 
   // Stop camera scanner safely
   const stopScanner = async () => {
     if (html5QrCodeRef.current) {
+      const instance = html5QrCodeRef.current;
+      html5QrCodeRef.current = null;
       try {
-        if (html5QrCodeRef.current.isScanning) {
-          await html5QrCodeRef.current.stop();
+        if (instance.isScanning) {
+          await instance.stop();
         }
-        await html5QrCodeRef.current.clear();
+        await instance.clear();
       } catch (err) {
         console.warn('Scanner stop warning (ignored):', err);
       }
-      html5QrCodeRef.current = null;
     }
     setScanning(false);
   };
 
-  // Start Camera Scanner with multi-constraint fallback & permission request
+  // Start Camera Scanner with native BarcodeDetector acceleration & zero double-open delay
   const startScanner = async (bypassSavedDeny = false) => {
     await stopScanner();
+    isHandlingScanRef.current = false;
     setCameraError(null);
     setErrorMsg(null);
 
@@ -96,34 +119,28 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
       }
     }
 
-    setTimeout(async () => {
+    requestAnimationFrame(async () => {
       const container = document.getElementById(scannerContainerId);
       if (!container) return;
 
       try {
-        // Test and prompt user media permission
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: { ideal: 'environment' } },
-            });
-            // Stop test stream immediately
-            stream.getTracks().forEach((track) => track.stop());
-          } catch (permErr: any) {
-            console.warn('Direct getUserMedia prompt error:', permErr);
-          }
-        }
-
-        const qrScanner = new Html5Qrcode(scannerContainerId);
+        const qrScanner = new Html5Qrcode(scannerContainerId, {
+          verbose: false,
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        });
         html5QrCodeRef.current = qrScanner;
 
         const config = {
-          fps: 15,
-          qrbox: { width: 250, height: 250 },
+          fps: 25,
+          qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
+            const size = Math.max(180, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72));
+            return { width: size, height: size };
+          },
           aspectRatio: 1.0,
+          disableFlip: false,
         };
 
-        // Try environment camera first, then fallback to any camera
+        // Try environment camera first, then fallback to any available camera
         try {
           await qrScanner.start(
             { facingMode: 'environment' },
@@ -176,8 +193,16 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
         );
         setScanning(false);
       }
-    }, 150);
+    });
   };
+
+  // Always clear stale scan results when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      stopScanner();
+      resetAllScannerState();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && activeTab === 'CAMERA' && !scannedResult) {
@@ -199,8 +224,10 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
     }
   }, [activeTab, isOpen, scannedResult]);
 
-  // Handle scanned QR payload
+  // Handle scanned QR payload (locked to prevent duplicate requests)
   const handleScanSuccess = async (decodedText: string) => {
+    if (isHandlingScanRef.current) return;
+    isHandlingScanRef.current = true;
     await stopScanner();
     if (navigator.vibrate) {
       try {
@@ -246,6 +273,7 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
       console.error('Verification error:', err);
       setErrorMsg(err.message || 'Error resolving student wallet details.');
     } finally {
+      isHandlingScanRef.current = false;
       setLoading(false);
     }
   };
@@ -325,6 +353,7 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
 
   // Scan Next Student immediately
   const handleResetForNext = () => {
+    isHandlingScanRef.current = false;
     setScannedResult(null);
     setErrorMsg(null);
     setDeductSuccessMsg(null);
@@ -341,8 +370,14 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 my-auto">
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      onClick={handleClose}
+    >
+      <div
+        className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center space-x-2.5">
@@ -360,7 +395,7 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
           </div>
 
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -380,7 +415,7 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
                   name={scannedResult.student.fullName}
                   size="lg"
                   studentId={scannedResult.student.sprStudentId}
-                  className="w-13 h-13 ring-3 ring-sky-500/30 shadow-md shrink-0"
+                  className="w-12 h-12 ring-2 ring-sky-500/30 shadow-md shrink-0"
                 />
                 <div className="min-w-0">
                   <div className="flex items-center space-x-2">
@@ -624,8 +659,18 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
             {/* Tab 1: Camera Scanner */}
             {activeTab === 'CAMERA' && (
               <div className="space-y-3">
-                <div className="relative aspect-square max-w-[320px] mx-auto rounded-3xl overflow-hidden bg-slate-950 border-2 border-dashed border-sky-400/80 flex items-center justify-center shadow-inner">
-                  <div id={scannerContainerId} className="w-full h-full" />
+                <div className="relative w-full max-w-[300px] aspect-square mx-auto rounded-3xl overflow-hidden bg-slate-950 border-2 border-sky-400/70 flex items-center justify-center shadow-inner">
+                  <div
+                    id={scannerContainerId}
+                    className="w-full h-full [&_video]:!w-full [&_video]:!h-full [&_video]:!object-cover [&_img]:!hidden"
+                  />
+
+                  {loading && (
+                    <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center text-white space-y-2 z-20">
+                      <RefreshCw className="w-7 h-7 animate-spin text-sky-400" />
+                      <span className="text-xs font-bold tracking-wide">Verifying Student QR...</span>
+                    </div>
+                  )}
 
                   {cameraError && (
                     <div className="absolute inset-0 p-5 bg-slate-950/95 flex flex-col items-center justify-center text-center space-y-3 z-20">
