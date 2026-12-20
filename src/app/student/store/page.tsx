@@ -505,6 +505,12 @@ export default function StudentStorePage() {
                         <span>Not in Stock</span>
                       </span>
                     )}
+                    {order.status === 'CANCELLED' && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200 text-slate-800 flex items-center space-x-1">
+                        <XCircle className="w-3 h-3" />
+                        <span>Cancelled</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 

@@ -21,13 +21,15 @@ import {
   ArrowLeft,
   Sparkles,
   Calendar,
+  QrCode,
 } from 'lucide-react';
 import FirstVisitNotificationCard from '@/components/notifications/FirstVisitNotificationCard';
+import FastQrScanner from '@/components/ui/FastQrScanner';
 
 export default function StudentLoginPage() {
   const router = useRouter();
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [mode, setMode] = useState<'LOGIN' | 'REGISTER' | 'FORGOT'>('LOGIN');
+  const [mode, setMode] = useState<'LOGIN' | 'REGISTER' | 'FORGOT' | 'QR'>('LOGIN');
 
   // Verify whether an active student session already exists on application/page startup
   useEffect(() => {
@@ -105,6 +107,32 @@ export default function StudentLoginPage() {
   const [forgotShowChangeForm, setForgotShowChangeForm] = useState(false);
   const [forgotNewPassword, setForgotNewPassword] = useState('');
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
+
+  // QR Login State
+  const [qrLoginLoading, setQrLoginLoading] = useState(false);
+  const [qrLoginError, setQrLoginError] = useState('');
+  const [qrRetryKey, setQrRetryKey] = useState(0);
+
+  const handleQrLoginScan = async (decodedText: string) => {
+    setQrLoginError('');
+    setQrLoginLoading(true);
+    try {
+      const res = await fetch('/api/student/auth/qr-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ qrToken: decodedText }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Unable to sign in with this QR code.');
+      }
+      router.push('/student/dashboard');
+    } catch (err: any) {
+      setQrLoginError(err?.message || 'QR verification failed. Please try again.');
+      setQrLoginLoading(false);
+      setQrRetryKey((k) => k + 1);
+    }
+  };
 
   // Load unregistered students on register mode
   useEffect(() => {
@@ -442,6 +470,28 @@ export default function StudentLoginPage() {
                 )}
               </button>
 
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-slate-200" />
+                <span className="flex-shrink mx-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  or
+                </span>
+                <div className="flex-grow border-t border-slate-200" />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('QR');
+                  setQrLoginError('');
+                  setQrLoginLoading(false);
+                  setQrRetryKey((k) => k + 1);
+                }}
+                className="w-full flex justify-center items-center space-x-2 py-2.5 px-4 rounded-xl text-sm font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-all shadow-xs cursor-pointer"
+              >
+                <QrCode className="w-4 h-4 text-sky-600" />
+                <span>Login via QR</span>
+              </button>
+
               <div className="pt-2 text-center">
                 <p className="text-xs text-slate-500">
                   First time here?{' '}
@@ -458,6 +508,50 @@ export default function StudentLoginPage() {
                 </p>
               </div>
             </form>
+          ) : mode === 'QR' ? (
+            /* ================= LOGIN VIA STUDENT ID CARD QR ================= */
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 flex items-center space-x-1.5">
+                    <QrCode className="w-4 h-4 text-sky-600" />
+                    <span>Login via ID Card QR</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Scan the QR code printed on your SPR Student ID Card
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('LOGIN');
+                    setQrLoginError('');
+                    setQrLoginLoading(false);
+                  }}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+              </div>
+
+              {qrLoginError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span className="font-semibold">{qrLoginError}</span>
+                </div>
+              )}
+
+              <FastQrScanner
+                key={qrRetryKey}
+                active={mode === 'QR' && !qrLoginLoading}
+                onScan={handleQrLoginScan}
+                verifying={qrLoginLoading}
+                verifyingLabel="Signing you in securely..."
+                allowImageUpload={true}
+                hintText="Hold your ID card QR inside the frame, or upload a screenshot of your Digital ID Card."
+              />
+            </div>
           ) : mode === 'FORGOT' ? (
             /* ================= FORGOT PASSWORD (8-DIGIT ID + DOB) ================= */
             <div className="space-y-4">

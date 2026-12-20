@@ -466,8 +466,13 @@ export default function StudentCashPage() {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {transactions.map((tx: any) => {
-              const isPositive = Number(tx.amount) >= 0;
               const typeUpper = (tx.type || '').toUpperCase();
+              const isDebitType =
+                typeUpper === 'STORE_PURCHASE' ||
+                typeUpper === 'TRANSFER_SENT' ||
+                typeUpper === 'STORE_CONTRIBUTION' ||
+                typeUpper === 'STORE_ORDER_HOLD';
+              const isPositive = isDebitType ? false : Number(tx.amount) >= 0;
               const isTaskReward = (tx.reference && tx.reference.startsWith('TXN-TASK')) || (tx.description && tx.description.toLowerCase().includes('from task'));
               let badgeText = 'Credit';
               let badgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
@@ -481,6 +486,12 @@ export default function StudentCashPage() {
               } else if (typeUpper.includes('RECV') || typeUpper === 'TRANSFER_RECEIVED') {
                 badgeText = 'Received';
                 badgeBg = 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+              } else if (typeUpper === 'STORE_REFUND') {
+                badgeText = 'Store Refund';
+                badgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
+              } else if (typeUpper === 'STORE_PURCHASE') {
+                badgeText = 'Store Purchase';
+                badgeBg = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
               } else if (typeUpper.includes('STORE')) {
                 badgeText = 'Store Fund';
                 badgeBg = 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800';
@@ -520,7 +531,7 @@ export default function StudentCashPage() {
 
                   <div className="text-left sm:text-right shrink-0">
                     <div className={`text-sm sm:text-base font-black font-mono ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                      {isPositive ? '+' : ''}₹{Math.abs(Number(tx.amount)).toFixed(2)}
+                      {isPositive ? '+' : '-'}₹{Math.abs(Number(tx.amount)).toFixed(2)}
                     </div>
                     {tx.balanceAfter !== undefined && (
                       <div className="text-[10px] text-slate-400 font-mono">
