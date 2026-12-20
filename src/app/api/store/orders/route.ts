@@ -111,9 +111,9 @@ export async function GET(req: NextRequest) {
       prisma.storeProduct.findMany({
         orderBy: { name: 'asc' },
       }),
-      prisma.walletTransaction.findMany({
+      prisma.walletTransaction.aggregate({
         where: { type: 'STORE_REFUND', status: 'COMPLETED' },
-        select: { amount: true },
+        _sum: { amount: true },
       }),
     ]);
 
@@ -128,7 +128,7 @@ export async function GET(req: NextRequest) {
     let outOfStockTotalAmount = 0;
     let cancelledCount = 0;
     let cancelledTotalAmount = 0;
-    const refundedTotalAmount = refundTxns.reduce((sum, tx) => sum + Number(tx.amount), 0);
+    const refundedTotalAmount = Number(refundTxns._sum.amount || 0);
 
     const productAgg = new Map<
       string,
@@ -294,27 +294,28 @@ export async function PATCH(req: NextRequest) {
           throw new Error('Order not found.');
         }
 
-        // Check existing debit / refund transactions for idempotent refunds
-        const existingDebit = await tx.walletTransaction.findFirst({
-          where: {
-            studentId: order.studentId,
-            type: { in: ['STORE_PURCHASE', 'STORE_ORDER_HOLD'] },
-            status: 'COMPLETED',
-            OR: [
-              { reference: { startsWith: `ORD-TXN-${order.orderNumber}-` } },
-              { reference: `ORD-HOLD-${order.orderNumber}` },
-            ],
-          },
-        });
-
-        const existingRefund = await tx.walletTransaction.findFirst({
-          where: {
-            studentId: order.studentId,
-            type: 'STORE_REFUND',
-            status: 'COMPLETED',
-            reference: { startsWith: `ORD-REF-${order.orderNumber}-` },
-          },
-        });
+        // Check existing debit / refund transactions concurrently for idempotent refunds
+        const [existingDebit, existingRefund] = await Promise.all([
+          tx.walletTransaction.findFirst({
+            where: {
+              studentId: order.studentId,
+              type: { in: ['STORE_PURCHASE', 'STORE_ORDER_HOLD'] },
+              status: 'COMPLETED',
+              OR: [
+                { reference: { startsWith: `ORD-TXN-${order.orderNumber}-` } },
+                { reference: `ORD-HOLD-${order.orderNumber}` },
+              ],
+            },
+          }),
+          tx.walletTransaction.findFirst({
+            where: {
+              studentId: order.studentId,
+              type: 'STORE_REFUND',
+              status: 'COMPLETED',
+              reference: { startsWith: `ORD-REF-${order.orderNumber}-` },
+            },
+          }),
+        ]);
 
         const refundIfDebited = async (reasonText: string): Promise<{ refunded: boolean; refundedAmount: number }> => {
           if (!existingDebit || existingRefund) {

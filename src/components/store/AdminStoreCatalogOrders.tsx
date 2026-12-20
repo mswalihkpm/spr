@@ -97,8 +97,8 @@ export default function AdminStoreCatalogOrders({
   const [qrVerifyError, setQrVerifyError] = useState<string | null>(null);
   const [qrRetryKey, setQrRetryKey] = useState(0);
 
-  const loadAll = async () => {
-    setLoading(true);
+  const loadAll = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [prodRes, ordRes] = await Promise.all([
         fetch('/api/store/products', { cache: 'no-store' }),
@@ -210,6 +210,10 @@ export default function AdminStoreCatalogOrders({
 
   const handleToggleVisibility = async (p: any) => {
     setFeedback(null);
+    // Optimistic instant toggle
+    setProducts((prev) =>
+      prev.map((item) => (item.id === p.id ? { ...item, isVisible: !p.isVisible } : item))
+    );
     try {
       const res = await fetch('/api/store/products', {
         method: 'PATCH',
@@ -222,8 +226,11 @@ export default function AdminStoreCatalogOrders({
         type: 'success',
         text: `"${p.name}" is now ${!p.isVisible ? 'visible' : 'hidden'} in Student Portal.`,
       });
-      await loadAll();
+      void loadAll(true);
     } catch (err: any) {
+      setProducts((prev) =>
+        prev.map((item) => (item.id === p.id ? { ...item, isVisible: p.isVisible } : item))
+      );
       setFeedback({ type: 'error', text: err.message || 'Failed to toggle visibility.' });
     }
   };
@@ -238,7 +245,8 @@ export default function AdminStoreCatalogOrders({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to delete product.');
       setFeedback({ type: 'success', text: `"${p.name}" deleted.` });
-      await loadAll();
+      setProducts((prev) => prev.filter((item) => item.id !== p.id));
+      void loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err.message || 'Failed to delete product.' });
     }
@@ -283,12 +291,14 @@ export default function AdminStoreCatalogOrders({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Bulk delete failed.');
 
+      const deletedSet = new Set(selectedProductIds);
+      setProducts((prev) => prev.filter((item) => !deletedSet.has(item.id)));
       setSelectedProductIds([]);
       setFeedback({
         type: 'success',
         text: `Deleted ${json.deletedCount} product(s) from the store.`,
       });
-      await loadAll();
+      void loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err.message || 'Bulk delete failed.' });
     } finally {
@@ -529,7 +539,14 @@ export default function AdminStoreCatalogOrders({
             : `Order ${order.orderNumber} marked as Not in Stock (no wallet deduction).`,
         });
       }
-      await loadAll();
+      if (order.status === 'PENDING') {
+        setPendingOrders((prev) => {
+          const next = prev.filter((o) => o.id !== order.id);
+          onPendingCountChange?.(next.length);
+          return next;
+        });
+      }
+      void loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err.message || 'Order processing failed.' });
     } finally {
@@ -595,7 +612,7 @@ export default function AdminStoreCatalogOrders({
             </div>
             <button
               type="button"
-              onClick={loadAll}
+              onClick={() => loadAll(false)}
               className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
               title="Refresh Orders"
             >
@@ -719,7 +736,7 @@ export default function AdminStoreCatalogOrders({
             </div>
             <button
               type="button"
-              onClick={loadAll}
+              onClick={() => loadAll(false)}
               className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

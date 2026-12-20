@@ -29,6 +29,7 @@ import {
   ExternalLink,
   Zap,
   Database,
+  ShoppingBag,
 } from 'lucide-react';
 import CustomSelect from '@/components/ui/CustomSelect';
 import VideoLoader from '@/components/ui/VideoLoader';
@@ -36,6 +37,7 @@ import { invalidateClientAcademicCache } from '@/lib/academic-client';
 import { invalidateClientCache } from '@/lib/client-cache';
 import StudentAccountManagement from '@/components/admin/StudentAccountManagement';
 import BackupRestoreManager from '@/components/admin/BackupRestoreManager';
+import SuperAdminStorePurchasesManager from '@/components/admin/SuperAdminStorePurchasesManager';
 import ActiveLeaderboardSettingsModal from '@/components/modals/ActiveLeaderboardSettingsModal';
 import { ActiveLeaderboardSettings } from '@/types';
 
@@ -48,7 +50,17 @@ export default function SettingsPage() {
   // Master Data
   const [masterData, setMasterData] = useState<any>({});
   const [usersList, setUsersList] = useState<any[]>([]);
+  const [currentUserRole, setCurrentUserRole] = useState<string>('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user?.role) setCurrentUserRole(data.user.role);
+      })
+      .catch(() => {});
+  }, []);
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // User Creation Modal
@@ -704,6 +716,9 @@ export default function SettingsPage() {
     { id: 'LEVELS', name: 'Levels & Multipliers', icon: Sliders },
     { id: 'USERS', name: 'User Management', icon: Users },
     { id: 'BACKUP', name: 'Backup & Restore', icon: Database },
+    ...(currentUserRole === 'SUPER_ADMIN'
+      ? [{ id: 'STORE_PURCHASES', name: 'Store Purchase Records', icon: ShoppingBag }]
+      : []),
   ];
 
   if (loading) {
@@ -1585,6 +1600,11 @@ export default function SettingsPage() {
         {/* 7. Whole App Backup & Restore Tab */}
         {activeTab === 'BACKUP' && (
           <BackupRestoreManager />
+        )}
+
+        {/* 8. Super Admin Only: Store Purchase Records Manager */}
+        {activeTab === 'STORE_PURCHASES' && currentUserRole === 'SUPER_ADMIN' && (
+          <SuperAdminStorePurchasesManager />
         )}
 
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { AlertCircle, Camera, ImagePlus, RefreshCw } from 'lucide-react';
 
 interface FastQrScannerProps {
@@ -48,16 +48,17 @@ export default function FastQrScanner({
     }
   };
 
-  const triggerScan = async (decodedText: string) => {
+  const triggerScan = (decodedText: string) => {
     if (lockedRef.current) return;
     lockedRef.current = true;
-    await stopCamera();
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try {
-        navigator.vibrate(50);
+        navigator.vibrate(40);
       } catch {}
     }
+    // Fire callback immediately so server verification starts without waiting for camera teardown
     onScanRef.current(decodedText);
+    void stopCamera();
   };
 
   const startCamera = async () => {
@@ -73,18 +74,24 @@ export default function FastQrScanner({
     try {
       const qr = new Html5Qrcode(containerId, {
         verbose: false,
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
         experimentalFeatures: { useBarCodeDetectorIfSupported: true },
       });
       scannerRef.current = qr;
 
       const config = {
-        fps: 25,
+        fps: 30,
         qrbox: (viewW: number, viewH: number) => {
-          const size = Math.max(170, Math.floor(Math.min(viewW, viewH) * 0.75));
+          const size = Math.max(170, Math.floor(Math.min(viewW, viewH) * 0.78));
           return { width: size, height: size };
         },
         aspectRatio: 1.0,
-        disableFlip: false,
+        disableFlip: true,
+        videoConstraints: {
+          facingMode: 'environment',
+          width: { ideal: 640 },
+          height: { ideal: 640 },
+        },
       };
 
       try {

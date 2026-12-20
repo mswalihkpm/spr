@@ -23,7 +23,7 @@ import {
   Send,
   Zap,
 } from 'lucide-react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import StudentAvatar from '@/components/ui/StudentAvatar';
 import {
   CAMERA_CHOICE_STORAGE_KEY,
@@ -126,18 +126,24 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
       try {
         const qrScanner = new Html5Qrcode(scannerContainerId, {
           verbose: false,
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
           experimentalFeatures: { useBarCodeDetectorIfSupported: true },
         });
         html5QrCodeRef.current = qrScanner;
 
         const config = {
-          fps: 25,
+          fps: 30,
           qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
-            const size = Math.max(180, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72));
+            const size = Math.max(180, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.78));
             return { width: size, height: size };
           },
           aspectRatio: 1.0,
-          disableFlip: false,
+          disableFlip: true,
+          videoConstraints: {
+            facingMode: 'environment',
+            width: { ideal: 640 },
+            height: { ideal: 640 },
+          },
         };
 
         // Try environment camera first, then fallback to any available camera
@@ -224,17 +230,17 @@ export default function StoreQrScannerModal({ isOpen, onClose }: StoreQrScannerM
     }
   }, [activeTab, isOpen, scannedResult]);
 
-  // Handle scanned QR payload (locked to prevent duplicate requests)
-  const handleScanSuccess = async (decodedText: string) => {
+  // Handle scanned QR payload (non-blocking camera stop for instant verification response)
+  const handleScanSuccess = (decodedText: string) => {
     if (isHandlingScanRef.current) return;
     isHandlingScanRef.current = true;
-    await stopScanner();
     if (navigator.vibrate) {
       try {
-        navigator.vibrate(50);
+        navigator.vibrate(40);
       } catch {}
     }
-    fetchStudentAndWallet({ qrToken: decodedText });
+    void fetchStudentAndWallet({ qrToken: decodedText });
+    void stopScanner();
   };
 
   // Handle manual 8-digit SPR ID submit

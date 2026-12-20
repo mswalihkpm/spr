@@ -34,19 +34,42 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const order = await prisma.storeOrder.findUnique({
-      where: { id: orderId },
-      include: {
-        student: {
-          select: {
-            id: true,
-            fullName: true,
-            sprStudentId: true,
-            class: { select: { name: true } },
+    const cleanToken = extractQrTokenFromPayload(rawQr);
+    if (!cleanToken) {
+      return NextResponse.json(
+        { error: 'Invalid QR code format.' },
+        { status: 400, headers: AUTH_NO_CACHE_HEADERS }
+      );
+    }
+
+    const tokenHash = hashQrToken(cleanToken);
+
+    // Query order and QR token in parallel to halve verification latency
+    const [order, tokenRecord] = await Promise.all([
+      prisma.storeOrder.findUnique({
+        where: { id: orderId },
+        include: {
+          student: {
+            select: {
+              id: true,
+              fullName: true,
+              sprStudentId: true,
+              class: { select: { name: true } },
+            },
           },
         },
-      },
-    });
+      }),
+      prisma.studentQrToken.findFirst({
+        where: {
+          OR: [{ qrToken: cleanToken }, { qrTokenHash: tokenHash }],
+        },
+        include: {
+          student: {
+            select: { id: true, fullName: true, sprStudentId: true, status: true },
+          },
+        },
+      }),
+    ]);
 
     if (!order) {
       return NextResponse.json(
@@ -61,26 +84,6 @@ export async function POST(req: NextRequest) {
         { status: 400, headers: AUTH_NO_CACHE_HEADERS }
       );
     }
-
-    const cleanToken = extractQrTokenFromPayload(rawQr);
-    if (!cleanToken) {
-      return NextResponse.json(
-        { error: 'Invalid QR code format.' },
-        { status: 400, headers: AUTH_NO_CACHE_HEADERS }
-      );
-    }
-
-    const tokenHash = hashQrToken(cleanToken);
-    const tokenRecord = await prisma.studentQrToken.findFirst({
-      where: {
-        OR: [{ qrToken: cleanToken }, { qrTokenHash: tokenHash }],
-      },
-      include: {
-        student: {
-          select: { id: true, fullName: true, sprStudentId: true, status: true },
-        },
-      },
-    });
 
     if (!tokenRecord || !tokenRecord.student) {
       return NextResponse.json(

@@ -5,6 +5,27 @@ import { formatGoogleDriveDirectUrl } from './google-drive';
 
 export const QR_PAYLOAD_PREFIX = 'SPR:ID:';
 
+// In-memory cache mapping 8-digit code -> studentId for O(1) instant store lookups
+const EIGHT_DIGIT_CACHE_TTL_MS = 60_000;
+let eightDigitCache: { builtAt: number; map: Map<string, string> } | null = null;
+
+async function resolveStudentIdBy8DigitCode(code: string): Promise<string | null> {
+  const now = Date.now();
+  if (eightDigitCache && now - eightDigitCache.builtAt < EIGHT_DIGIT_CACHE_TTL_MS) {
+    const hit = eightDigitCache.map.get(code);
+    if (hit) return hit;
+  }
+  const allStudentsForLookup = await prisma.student.findMany({
+    select: { id: true, sprStudentId: true },
+  });
+  const map = new Map<string, string>();
+  for (const s of allStudentsForLookup) {
+    map.set(generateStrong8DigitCode(s.id, s.sprStudentId), s.id);
+  }
+  eightDigitCache = { builtAt: now, map };
+  return map.get(code) || null;
+}
+
 /**
  * Generates a deterministic, unique, high-entropy 8-digit numeric SPR Number ID for a student.
  * E.g., "15762483", "76169346".
@@ -255,22 +276,17 @@ export async function resolveStudentAndWallet(params: {
       };
     }
 
-    // Match strictly by strong 8-digit code
-    const allStudentsForLookup = await prisma.student.findMany({
-      select: { id: true, sprStudentId: true },
-    });
-    const match = allStudentsForLookup.find(
-      (s) => generateStrong8DigitCode(s.id, s.sprStudentId) === cleanInput
-    );
+    // Match strictly by strong 8-digit code using cached O(1) map
+    const matchedId = await resolveStudentIdBy8DigitCode(cleanInput);
 
-    if (!match) {
+    if (!matchedId) {
       return {
         error: `No student record found with 8-digit code "${cleanInput}". Please check the 8-digit number printed on the ID card.`,
         status: 404,
       };
     }
 
-    studentId = match.id;
+    studentId = matchedId;
   } else {
     return { error: 'Either QR code or SPR Student ID is required.', status: 400 };
   }

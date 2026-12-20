@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStudentRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { transferStudentToStudent, contributeToStoreFund } from '@/lib/student-transactions';
+import { transferStudentToStudent } from '@/lib/student-transactions';
 
 export async function GET(req: NextRequest) {
   try {
@@ -122,20 +122,10 @@ export async function POST(req: NextRequest) {
         data: res,
       });
     } else if (action === 'SHARE_STORE' || action === 'STORE') {
-      const res = await contributeToStoreFund({
-        studentId: student.studentId,
-        amount,
-        remarks,
-        ipAddress,
-        userAgent,
-      });
-
-      return NextResponse.json({
-        success: true,
-        reference: res.reference,
-        message: `Successfully contributed ₹${res.amount.toFixed(2)} to School Store Fund.`,
-        data: res,
-      });
+      return NextResponse.json(
+        { error: 'Direct transfer to store has been disabled. Please order products from the Campus Store.' },
+        { status: 403 }
+      );
     } else {
       return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
     }
