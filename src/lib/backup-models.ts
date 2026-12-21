@@ -28,6 +28,7 @@ export const BACKUP_MODELS_ORDER = [
   // Tier 1: Direct children of Tier 0
   'session',
   'passwordResetToken',
+  'passwordResetOtp',
   'student',
   'subcategory',
   'categoryWeight',

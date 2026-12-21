@@ -54,6 +54,24 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 }
 
+model PasswordResetOtp {
+  id                String   @id @default(cuid())
+  accountType       String   // "STUDENT" | "STAFF"
+  targetAccountId   String
+  email             String
+  otpHash           String
+  expiresAt         DateTime
+  resendAvailableAt DateTime
+  attempts          Int      @default(0)
+  used              Boolean  @default(false)
+  requestIp         String?
+  createdAt         DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([targetAccountId, accountType])
+  @@index([requestIp, createdAt])
+}
+
 model School {
   id        String    @id @default(cuid())
   name      String    @unique

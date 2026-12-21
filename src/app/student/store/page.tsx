@@ -16,6 +16,7 @@ import {
   XCircle,
   Sparkles,
   X,
+  Search,
 } from 'lucide-react';
 import VideoLoader from '@/components/ui/VideoLoader';
 
@@ -61,7 +62,37 @@ export default function StudentStorePage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [activeView, setActiveView] = useState<'SHOP' | 'ORDERS'>('SHOP');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
+  const [orderDateFrom, setOrderDateFrom] = useState('');
+  const [orderDateTo, setOrderDateTo] = useState('');
+  const [orderSort, setOrderSort] = useState<'NEWEST' | 'OLDEST' | 'AMOUNT_DESC' | 'AMOUNT_ASC'>('NEWEST');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const filteredMyOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    const fromTime = orderDateFrom ? new Date(`${orderDateFrom}T00:00:00`).getTime() : null;
+    const toTime = orderDateTo ? new Date(`${orderDateTo}T23:59:59.999`).getTime() : null;
+    const list = myOrders.filter((o) => {
+      if (orderStatusFilter !== 'ALL' && o.status !== orderStatusFilter) return false;
+      const ts = new Date(o.createdAt).getTime();
+      if (fromTime !== null && ts < fromTime) return false;
+      if (toTime !== null && ts > toTime) return false;
+      if (q) {
+        const itemsText = o.items.map((i) => i.productName).join(' ');
+        const hay = `${o.orderNumber} ${itemsText} ${o.notes || ''}`.toLowerCase();
+        if (!q.split(/\s+/).filter(Boolean).every((t) => hay.includes(t))) return false;
+      }
+      return true;
+    });
+    return [...list].sort((a, b) => {
+      if (orderSort === 'AMOUNT_DESC') return b.totalAmount - a.totalAmount;
+      if (orderSort === 'AMOUNT_ASC') return a.totalAmount - b.totalAmount;
+      const at = new Date(a.createdAt).getTime();
+      const bt = new Date(b.createdAt).getTime();
+      return orderSort === 'OLDEST' ? at - bt : bt - at;
+    });
+  }, [myOrders, orderSearch, orderStatusFilter, orderDateFrom, orderDateTo, orderSort]);
 
   const fetchStore = async (silent = false) => {
     try {
@@ -464,12 +495,86 @@ export default function StudentStorePage() {
       ) : (
         /* My Orders View */
         <div className="space-y-3">
-          {myOrders.length === 0 ? (
+          {/* Student Order Filtered Search */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5 shadow-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+              <div className="relative lg:col-span-2">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Search order # or product name..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+
+              <select
+                value={orderStatusFilter}
+                onChange={(e) => setOrderStatusFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="PENDING">Pending</option>
+                <option value="PURCHASED">Purchased</option>
+                <option value="OUT_OF_STOCK">Not in Stock</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  type="date"
+                  value={orderDateFrom}
+                  onChange={(e) => setOrderDateFrom(e.target.value)}
+                  className="px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                />
+                <input
+                  type="date"
+                  value={orderDateTo}
+                  onChange={(e) => setOrderDateTo(e.target.value)}
+                  className="px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                />
+              </div>
+
+              <select
+                value={orderSort}
+                onChange={(e) => setOrderSort(e.target.value as any)}
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+              >
+                <option value="NEWEST">Newest First</option>
+                <option value="OLDEST">Oldest First</option>
+                <option value="AMOUNT_DESC">Amount High → Low</option>
+                <option value="AMOUNT_ASC">Amount Low → High</option>
+              </select>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Showing {filteredMyOrders.length} of {myOrders.length} order(s)</span>
+              {(orderSearch || orderStatusFilter !== 'ALL' || orderDateFrom || orderDateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderSearch('');
+                    setOrderStatusFilter('ALL');
+                    setOrderDateFrom('');
+                    setOrderDateTo('');
+                    setOrderSort('NEWEST');
+                  }}
+                  className="font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {filteredMyOrders.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
-              You have not placed any store orders yet.
+              {myOrders.length === 0
+                ? 'You have not placed any store orders yet.'
+                : 'No orders match your current search or filters.'}
             </div>
           ) : (
-            myOrders.map((order) => (
+            filteredMyOrders.map((order) => (
               <div
                 key={order.id}
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs"

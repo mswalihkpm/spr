@@ -15,12 +15,14 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import EmailOtpForgotPassword from '@/components/auth/EmailOtpForgotPassword';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -101,6 +103,33 @@ export default function LoginPage() {
             </div>
           )}
 
+          {forgotMode ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Staff / Admin Password Recovery</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Receive a 6-digit OTP at your registered email address
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForgotMode(false)}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+              </div>
+              <EmailOtpForgotPassword
+                accountType="STAFF"
+                onSuccessRedirect={() => {
+                  setForgotMode(false);
+                  setError('');
+                }}
+              />
+            </div>
+          ) : (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -145,6 +174,18 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <div className="mt-1.5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(true);
+                    setError('');
+                  }}
+                  className="text-[11px] font-bold text-madin-900 hover:underline cursor-pointer"
+                >
+                  Forgot Password?
+                </button>
+              </div>
             </div>
 
             <button
@@ -162,6 +203,7 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+          )}
 
           {/* Student Portal Switch */}
           <div className="mt-5 pt-4 border-t border-slate-100 text-center">

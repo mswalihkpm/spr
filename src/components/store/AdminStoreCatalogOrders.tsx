@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import {
   ShoppingBag,
@@ -26,6 +26,8 @@ import {
   CheckSquare,
   Square,
   RotateCcw,
+  Search,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { formatGoogleDriveDirectUrl } from '@/lib/google-drive';
 import FastQrScanner from '@/components/ui/FastQrScanner';
@@ -96,6 +98,100 @@ export default function AdminStoreCatalogOrders({
   const [qrVerifying, setQrVerifying] = useState(false);
   const [qrVerifyError, setQrVerifyError] = useState<string | null>(null);
   const [qrRetryKey, setQrRetryKey] = useState(0);
+
+  // Advanced Filtered Search State for Order Pages
+  const [orderSearch, setOrderSearch] = useState('');
+  const [showAdvFilters, setShowAdvFilters] = useState(false);
+  const [orderClassFilter, setOrderClassFilter] = useState('ALL');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
+  const [orderQrFilter, setOrderQrFilter] = useState<'ALL' | 'VERIFIED' | 'NOT_VERIFIED'>('ALL');
+  const [orderDateFrom, setOrderDateFrom] = useState('');
+  const [orderDateTo, setOrderDateTo] = useState('');
+  const [orderMinAmount, setOrderMinAmount] = useState('');
+  const [orderMaxAmount, setOrderMaxAmount] = useState('');
+  const [orderSort, setOrderSort] = useState<'FIFO' | 'NEWEST' | 'AMOUNT_DESC' | 'AMOUNT_ASC'>('FIFO');
+
+  const clearOrderFilters = () => {
+    setOrderSearch('');
+    setOrderClassFilter('ALL');
+    setOrderStatusFilter('ALL');
+    setOrderQrFilter('ALL');
+    setOrderDateFrom('');
+    setOrderDateTo('');
+    setOrderMinAmount('');
+    setOrderMaxAmount('');
+    setOrderSort('FIFO');
+  };
+
+  const hasActiveOrderFilters = Boolean(
+    orderSearch.trim() ||
+      orderClassFilter !== 'ALL' ||
+      orderStatusFilter !== 'ALL' ||
+      orderQrFilter !== 'ALL' ||
+      orderDateFrom ||
+      orderDateTo ||
+      orderMinAmount ||
+      orderMaxAmount
+  );
+
+  const availableOrderClasses = useMemo(() => {
+    const set = new Set<string>();
+    [...pendingOrders, ...processedOrders].forEach((o) => {
+      if (o.student?.className) set.add(o.student.className);
+    });
+    return Array.from(set).sort();
+  }, [pendingOrders, processedOrders]);
+
+  const applyOrderFilters = (list: any[], isPendingList: boolean) => {
+    const q = orderSearch.trim().toLowerCase();
+    const minVal = orderMinAmount !== '' ? Number(orderMinAmount) : null;
+    const maxVal = orderMaxAmount !== '' ? Number(orderMaxAmount) : null;
+    const fromTime = orderDateFrom ? new Date(`${orderDateFrom}T00:00:00`).getTime() : null;
+    const toTime = orderDateTo ? new Date(`${orderDateTo}T23:59:59.999`).getTime() : null;
+
+    const filtered = list.filter((o) => {
+      if (orderClassFilter !== 'ALL' && o.student?.className !== orderClassFilter) return false;
+      if (!isPendingList && orderStatusFilter !== 'ALL' && o.status !== orderStatusFilter) return false;
+      if (isPendingList && orderQrFilter === 'VERIFIED' && !verifiedOrders[o.id]) return false;
+      if (isPendingList && orderQrFilter === 'NOT_VERIFIED' && verifiedOrders[o.id]) return false;
+      if (minVal !== null && !isNaN(minVal) && Number(o.totalAmount) < minVal) return false;
+      if (maxVal !== null && !isNaN(maxVal) && Number(o.totalAmount) > maxVal) return false;
+
+      const ts = new Date(isPendingList ? o.createdAt : o.processedAt || o.createdAt).getTime();
+      if (fromTime !== null && ts < fromTime) return false;
+      if (toTime !== null && ts > toTime) return false;
+
+      if (q) {
+        const itemsText = (o.items || []).map((i: any) => i.productName).join(' ');
+        const hay = `${o.orderNumber || ''} ${o.student?.fullName || ''} ${o.student?.sprStudentId || ''} ${o.student?.className || ''} ${itemsText} ${o.notes || ''}`.toLowerCase();
+        const tokens = q.split(/\s+/).filter(Boolean);
+        if (!tokens.every((t) => hay.includes(t))) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...filtered];
+    sorted.sort((a, b) => {
+      if (orderSort === 'AMOUNT_DESC') return Number(b.totalAmount) - Number(a.totalAmount);
+      if (orderSort === 'AMOUNT_ASC') return Number(a.totalAmount) - Number(b.totalAmount);
+      const aTs = new Date(isPendingList ? a.createdAt : a.processedAt || a.createdAt).getTime();
+      const bTs = new Date(isPendingList ? b.createdAt : b.processedAt || b.createdAt).getTime();
+      return orderSort === 'NEWEST' ? bTs - aTs : aTs - bTs;
+    });
+    return sorted;
+  };
+
+  const filteredPendingOrders = useMemo(
+    () => applyOrderFilters(pendingOrders, true),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pendingOrders, orderSearch, orderClassFilter, orderQrFilter, orderDateFrom, orderDateTo, orderMinAmount, orderMaxAmount, orderSort, verifiedOrders]
+  );
+
+  const filteredProcessedOrders = useMemo(
+    () => applyOrderFilters(processedOrders, false),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [processedOrders, orderSearch, orderClassFilter, orderStatusFilter, orderDateFrom, orderDateTo, orderMinAmount, orderMaxAmount, orderSort]
+  );
 
   const loadAll = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -597,6 +693,170 @@ export default function AdminStoreCatalogOrders({
         </div>
       )}
 
+      {/* SHARED ADVANCED FILTERED SEARCH BAR FOR ORDER PAGES */}
+      {(activeSubTab === 'ORDERS_PENDING' || activeSubTab === 'ORDERS_PROCESSED') && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-subtle p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                placeholder="Search by order #, student name, SPR ID, class, product, or note..."
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-600"
+              />
+              {orderSearch && (
+                <button
+                  type="button"
+                  onClick={() => setOrderSearch('')}
+                  className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowAdvFilters((prev) => !prev)}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center space-x-1.5 cursor-pointer transition ${
+                  showAdvFilters || hasActiveOrderFilters
+                    ? 'bg-blue-50 border-blue-300 text-blue-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Advanced Filters</span>
+              </button>
+
+              {hasActiveOrderFilters && (
+                <button
+                  type="button"
+                  onClick={clearOrderFilters}
+                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showAdvFilters && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Class</label>
+                <select
+                  value={orderClassFilter}
+                  onChange={(e) => setOrderClassFilter(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+                >
+                  <option value="ALL">All Classes</option>
+                  {availableOrderClasses.map((cls) => (
+                    <option key={cls} value={cls}>{cls}</option>
+                  ))}
+                </select>
+              </div>
+
+              {activeSubTab === 'ORDERS_PENDING' ? (
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">QR Status</label>
+                  <select
+                    value={orderQrFilter}
+                    onChange={(e) => setOrderQrFilter(e.target.value as any)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+                  >
+                    <option value="ALL">All</option>
+                    <option value="VERIFIED">QR Verified</option>
+                    <option value="NOT_VERIFIED">Not Verified</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Status</label>
+                  <select
+                    value={orderStatusFilter}
+                    onChange={(e) => setOrderStatusFilter(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="PURCHASED">Purchased</option>
+                    <option value="OUT_OF_STOCK">Not in Stock</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">From Date</label>
+                <input
+                  type="date"
+                  value={orderDateFrom}
+                  onChange={(e) => setOrderDateFrom(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">To Date</label>
+                <input
+                  type="date"
+                  value={orderDateTo}
+                  onChange={(e) => setOrderDateTo(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Min ₹</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={orderMinAmount}
+                    onChange={(e) => setOrderMinAmount(e.target.value)}
+                    className="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Max ₹</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Any"
+                    value={orderMaxAmount}
+                    onChange={(e) => setOrderMaxAmount(e.target.value)}
+                    className="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Sort By</label>
+                <select
+                  value={orderSort}
+                  onChange={(e) => setOrderSort(e.target.value as any)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+                >
+                  <option value="FIFO">Oldest First (FIFO)</option>
+                  <option value="NEWEST">Newest First</option>
+                  <option value="AMOUNT_DESC">Amount: High → Low</option>
+                  <option value="AMOUNT_ASC">Amount: Low → High</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          <div className="text-[11px] font-semibold text-slate-500">
+            {activeSubTab === 'ORDERS_PENDING'
+              ? `Showing ${filteredPendingOrders.length} of ${pendingOrders.length} pending order request(s)`
+              : `Showing ${filteredProcessedOrders.length} of ${processedOrders.length} proceeded order(s)`}
+          </div>
+        </div>
+      )}
+
       {/* 1. PENDING ORDER REQUESTS (FIFO: First Orders First) */}
       {activeSubTab === 'ORDERS_PENDING' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-subtle overflow-hidden">
@@ -620,13 +880,15 @@ export default function AdminStoreCatalogOrders({
             </button>
           </div>
 
-          {pendingOrders.length === 0 ? (
+          {filteredPendingOrders.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-500">
-              No pending student order requests right now.
+              {pendingOrders.length === 0
+                ? 'No pending student order requests right now.'
+                : 'No pending orders match your current search or filters.'}
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {pendingOrders.map((order, idx) => {
+              {filteredPendingOrders.map((order, idx) => {
                 const isVerified = Boolean(verifiedOrders[order.id]);
                 return (
                   <div
@@ -743,13 +1005,15 @@ export default function AdminStoreCatalogOrders({
             </button>
           </div>
 
-          {processedOrders.length === 0 ? (
+          {filteredProcessedOrders.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-500">
-              No processed orders yet.
+              {processedOrders.length === 0
+                ? 'No processed orders yet.'
+                : 'No proceeded orders match your current search or filters.'}
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {processedOrders.map((order) => (
+              {filteredProcessedOrders.map((order) => (
                 <div
                   key={order.id}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"

@@ -20,11 +20,11 @@ import {
   Search,
   ArrowLeft,
   Sparkles,
-  Calendar,
   QrCode,
 } from 'lucide-react';
 import FirstVisitNotificationCard from '@/components/notifications/FirstVisitNotificationCard';
 import FastQrScanner from '@/components/ui/FastQrScanner';
+import EmailOtpForgotPassword from '@/components/auth/EmailOtpForgotPassword';
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -93,25 +93,18 @@ export default function StudentLoginPage() {
   const [registerError, setRegisterError] = useState('');
   const [registerSuccess, setRegisterSuccess] = useState('');
 
-  // Forgot Password State (DOB + 8-Digit Unique Number ID)
-  const [forgotEightDigitId, setForgotEightDigitId] = useState('');
-  const [forgotDob, setForgotDob] = useState('');
-  const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotError, setForgotError] = useState('');
-  const [forgotVerified, setForgotVerified] = useState<{
-    resetToken: string;
+  // QR Login State (Step 1: Scan ID Card QR, Step 2: Enter Password)
+  const [qrLoginLoading, setQrLoginLoading] = useState(false);
+  const [qrLoginError, setQrLoginError] = useState('');
+  const [qrRetryKey, setQrRetryKey] = useState(0);
+  const [qrResolvedStudent, setQrResolvedStudent] = useState<{
+    qrLoginToken: string;
     studentName: string;
     sprStudentId: string;
     className: string;
   } | null>(null);
-  const [forgotShowChangeForm, setForgotShowChangeForm] = useState(false);
-  const [forgotNewPassword, setForgotNewPassword] = useState('');
-  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
-
-  // QR Login State
-  const [qrLoginLoading, setQrLoginLoading] = useState(false);
-  const [qrLoginError, setQrLoginError] = useState('');
-  const [qrRetryKey, setQrRetryKey] = useState(0);
+  const [qrPassword, setQrPassword] = useState('');
+  const [showQrPassword, setShowQrPassword] = useState(false);
 
   const handleQrLoginScan = async (decodedText: string) => {
     setQrLoginError('');
@@ -120,17 +113,50 @@ export default function StudentLoginPage() {
       const res = await fetch('/api/student/auth/qr-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ qrToken: decodedText }),
+        body: JSON.stringify({ action: 'RESOLVE_QR', qrToken: decodedText }),
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Unable to sign in with this QR code.');
+        throw new Error(data.error || 'Unable to verify this QR code.');
+      }
+      setQrResolvedStudent({
+        qrLoginToken: data.qrLoginToken,
+        studentName: data.studentName,
+        sprStudentId: data.sprStudentId,
+        className: data.className,
+      });
+      setQrPassword('');
+    } catch (err: any) {
+      setQrLoginError(err?.message || 'QR verification failed. Please try again.');
+      setQrRetryKey((k) => k + 1);
+    } finally {
+      setQrLoginLoading(false);
+    }
+  };
+
+  const handleQrPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!qrResolvedStudent || !qrPassword) return;
+    setQrLoginError('');
+    setQrLoginLoading(true);
+    try {
+      const res = await fetch('/api/student/auth/qr-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'VERIFY_PASSWORD',
+          qrLoginToken: qrResolvedStudent.qrLoginToken,
+          password: qrPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Incorrect password.');
       }
       router.push('/student/dashboard');
     } catch (err: any) {
-      setQrLoginError(err?.message || 'QR verification failed. Please try again.');
+      setQrLoginError(err?.message || 'Incorrect password. Please try again.');
       setQrLoginLoading(false);
-      setQrRetryKey((k) => k + 1);
     }
   };
 
@@ -442,11 +468,6 @@ export default function StudentLoginPage() {
                     type="button"
                     onClick={() => {
                       setMode('FORGOT');
-                      setForgotError('');
-                      setForgotVerified(null);
-                      setForgotShowChangeForm(false);
-                      setForgotNewPassword('');
-                      setForgotConfirmPassword('');
                     }}
                     className="text-[11px] font-bold text-madin-900 hover:underline cursor-pointer"
                   >
@@ -484,6 +505,8 @@ export default function StudentLoginPage() {
                   setMode('QR');
                   setQrLoginError('');
                   setQrLoginLoading(false);
+                  setQrResolvedStudent(null);
+                  setQrPassword('');
                   setQrRetryKey((k) => k + 1);
                 }}
                 className="w-full flex justify-center items-center space-x-2 py-2.5 px-4 rounded-xl text-sm font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-all shadow-xs cursor-pointer"
@@ -509,7 +532,7 @@ export default function StudentLoginPage() {
               </div>
             </form>
           ) : mode === 'QR' ? (
-            /* ================= LOGIN VIA STUDENT ID CARD QR ================= */
+            /* ================= LOGIN VIA STUDENT ID CARD QR + PASSWORD ================= */
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div>
@@ -518,7 +541,9 @@ export default function StudentLoginPage() {
                     <span>Login via ID Card QR</span>
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    Scan the QR code printed on your SPR Student ID Card
+                    {qrResolvedStudent
+                      ? 'QR verified — enter your password to sign in'
+                      : 'Scan your SPR ID Card QR, then enter your password'}
                   </p>
                 </div>
                 <button
@@ -527,6 +552,8 @@ export default function StudentLoginPage() {
                     setMode('LOGIN');
                     setQrLoginError('');
                     setQrLoginLoading(false);
+                    setQrResolvedStudent(null);
+                    setQrPassword('');
                   }}
                   className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer"
                 >
@@ -542,31 +569,106 @@ export default function StudentLoginPage() {
                 </div>
               )}
 
-              <FastQrScanner
-                key={qrRetryKey}
-                active={mode === 'QR' && !qrLoginLoading}
-                onScan={handleQrLoginScan}
-                verifying={qrLoginLoading}
-                verifyingLabel="Signing you in securely..."
-                allowImageUpload={true}
-                hintText="Hold your ID card QR inside the frame, or upload a screenshot of your Digital ID Card."
-              />
+              {!qrResolvedStudent ? (
+                <FastQrScanner
+                  key={qrRetryKey}
+                  active={mode === 'QR' && !qrLoginLoading && !qrResolvedStudent}
+                  onScan={handleQrLoginScan}
+                  verifying={qrLoginLoading}
+                  verifyingLabel="Checking student ID card..."
+                  allowImageUpload={true}
+                  hintText="Hold your ID card QR inside the frame, or upload a screenshot of your Digital ID Card."
+                />
+              ) : (
+                <form onSubmit={handleQrPasswordSubmit} className="space-y-4">
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center space-x-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-black text-emerald-900 truncate">
+                        {qrResolvedStudent.studentName}
+                      </div>
+                      <div className="text-[11px] font-mono text-emerald-700">
+                        {qrResolvedStudent.sprStudentId}
+                        {qrResolvedStudent.className ? ` • ${qrResolvedStudent.className}` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Password
+                    </label>
+                    <div className="relative rounded-xl shadow-xs">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                      <input
+                        type={showQrPassword ? 'text' : 'password'}
+                        required
+                        autoFocus
+                        value={qrPassword}
+                        onChange={(e) => setQrPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        className="block w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-madin-900 focus:bg-white transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowQrPassword(!showQrPassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+                      >
+                        {showQrPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQrResolvedStudent(null);
+                          setQrPassword('');
+                          setQrLoginError('');
+                          setQrRetryKey((k) => k + 1);
+                        }}
+                        className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
+                      >
+                        Scan different QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('FORGOT');
+                        }}
+                        className="font-bold text-madin-900 hover:underline cursor-pointer"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={qrLoginLoading || !qrPassword}
+                    className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-madin-900 hover:bg-madin-950 shadow-lg flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>{qrLoginLoading ? 'Signing In...' : 'Sign In to Student Dashboard'}</span>
+                    {!qrLoginLoading && <ArrowRight className="w-4 h-4" />}
+                  </button>
+                </form>
+              )}
             </div>
           ) : mode === 'FORGOT' ? (
-            /* ================= FORGOT PASSWORD (8-DIGIT ID + DOB) ================= */
+            /* ================= FORGOT PASSWORD (EMAIL OTP) ================= */
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div>
                   <h3 className="text-sm font-black text-slate-900">Recover Student Access</h3>
                   <p className="text-[11px] text-slate-500">
-                    Verify with your Unique 8-Digit Number ID &amp; Date of Birth
+                    Verify your Personal Information Questionnaire email with OTP
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
                     setMode('LOGIN');
-                    setForgotError('');
                   }}
                   className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer"
                 >
@@ -575,243 +677,13 @@ export default function StudentLoginPage() {
                 </button>
               </div>
 
-              {forgotError && (
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2.5">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className="font-semibold">{forgotError}</span>
-                </div>
-              )}
-
-              {!forgotVerified ? (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    setForgotError('');
-                    setForgotLoading(true);
-                    try {
-                      const res = await fetch('/api/student/auth/forgot-password', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          action: 'VERIFY',
-                          eightDigitId: forgotEightDigitId,
-                          dateOfBirth: forgotDob,
-                        }),
-                      });
-                      const data = await res.json();
-                      if (!res.ok) throw new Error(data.error || 'Verification failed.');
-                      setForgotVerified({
-                        resetToken: data.resetToken,
-                        studentName: data.studentName,
-                        sprStudentId: data.sprStudentId,
-                        className: data.className,
-                      });
-                    } catch (err: any) {
-                      setForgotError(err.message || 'Verification failed.');
-                    } finally {
-                      setForgotLoading(false);
-                    }
-                  }}
-                  className="space-y-4"
-                >
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Unique 8-Digit Number ID (on ID Card)
-                    </label>
-                    <div className="relative rounded-xl shadow-xs">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <KeyRound className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={8}
-                        required
-                        value={forgotEightDigitId}
-                        onChange={(e) => setForgotEightDigitId(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                        placeholder="Enter 8-digit Number ID"
-                        className="block w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-madin-900 focus:bg-white transition-all tracking-wider"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Date of Birth
-                    </label>
-                    <div className="relative rounded-xl shadow-xs">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Calendar className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="date"
-                        required
-                        max={new Date().toISOString().slice(0, 10)}
-                        value={forgotDob}
-                        onChange={(e) => setForgotDob(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-madin-900 focus:bg-white transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={forgotLoading || forgotEightDigitId.length !== 8 || !forgotDob}
-                    className="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-madin-900 hover:bg-madin-950 transition-all disabled:opacity-50 cursor-pointer"
-                  >
-                    {forgotLoading ? (
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <span>Verify Identity</span>
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <div className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center space-x-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-xs font-black text-emerald-900 truncate">
-                        Verified: {forgotVerified.studentName}
-                      </div>
-                      <div className="text-[11px] text-emerald-700 font-mono">
-                        {forgotVerified.sprStudentId}
-                        {forgotVerified.className ? ` • ${forgotVerified.className}` : ''}
-                      </div>
-                    </div>
-                  </div>
-
-                  {!forgotShowChangeForm ? (
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        disabled={forgotLoading}
-                        onClick={async () => {
-                          setForgotError('');
-                          setForgotLoading(true);
-                          try {
-                            const res = await fetch('/api/student/auth/forgot-password', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({
-                                action: 'CONTINUE_EXISTING',
-                                resetToken: forgotVerified.resetToken,
-                              }),
-                            });
-                            const data = await res.json();
-                            if (!res.ok) throw new Error(data.error || 'Failed to sign in.');
-                            router.push('/student/dashboard');
-                          } catch (err: any) {
-                            setForgotError(err.message || 'Failed to continue with existing password.');
-                            setForgotLoading(false);
-                          }
-                        }}
-                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-madin-900 hover:bg-madin-950 shadow flex items-center justify-center space-x-2 transition cursor-pointer disabled:opacity-50"
-                      >
-                        <UserCheck className="w-4 h-4" />
-                        <span>Continue with Existing Password</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={forgotLoading}
-                        onClick={() => {
-                          setForgotShowChangeForm(true);
-                          setForgotError('');
-                        }}
-                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-madin-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center space-x-2 transition cursor-pointer disabled:opacity-50"
-                      >
-                        <KeyRound className="w-4 h-4" />
-                        <span>Change Password</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        setForgotError('');
-                        if (forgotNewPassword.length < 6) {
-                          setForgotError('New password must be at least 6 characters long.');
-                          return;
-                        }
-                        if (forgotNewPassword !== forgotConfirmPassword) {
-                          setForgotError('Passwords do not match.');
-                          return;
-                        }
-                        setForgotLoading(true);
-                        try {
-                          const res = await fetch('/api/student/auth/forgot-password', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              action: 'CHANGE_PASSWORD',
-                              resetToken: forgotVerified.resetToken,
-                              newPassword: forgotNewPassword,
-                            }),
-                          });
-                          const data = await res.json();
-                          if (!res.ok) throw new Error(data.error || 'Failed to change password.');
-                          router.push('/student/dashboard');
-                        } catch (err: any) {
-                          setForgotError(err.message || 'Error changing password.');
-                          setForgotLoading(false);
-                        }
-                      }}
-                      className="space-y-3"
-                    >
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                          New Password (Min 6 Characters)
-                        </label>
-                        <input
-                          type="password"
-                          required
-                          minLength={6}
-                          value={forgotNewPassword}
-                          onChange={(e) => setForgotNewPassword(e.target.value)}
-                          placeholder="••••••••"
-                          className="block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-madin-900"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                          Confirm New Password
-                        </label>
-                        <input
-                          type="password"
-                          required
-                          minLength={6}
-                          value={forgotConfirmPassword}
-                          onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                          placeholder="••••••••"
-                          className="block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-madin-900"
-                        />
-                      </div>
-
-                      <div className="flex items-center space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => setForgotShowChangeForm(false)}
-                          className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
-                        >
-                          Back
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={forgotLoading}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-madin-900 hover:bg-madin-950 text-white text-xs font-bold shadow flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
-                        >
-                          <span>{forgotLoading ? 'Updating...' : 'Save New Password & Sign In'}</span>
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              )}
+              <EmailOtpForgotPassword
+                accountType="STUDENT"
+                onSuccessRedirect={() => {
+                  setMode('LOGIN');
+                  setLoginError('');
+                }}
+              />
             </div>
           ) : (
             /* ================= CREATE ACCOUNT FORM ================= */
