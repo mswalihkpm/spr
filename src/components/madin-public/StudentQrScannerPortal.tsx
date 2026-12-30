@@ -61,10 +61,10 @@ export default function StudentQrScannerPortal() {
         <div className="p-6 sm:p-10 lg:p-12">
           <div className="max-w-2xl mx-auto text-center">
             <p className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#0082C8]">
-              MUTHA&apos;ALLIM KERALA
+              REGISTERED STUDENT
             </p>
             <h1 className="mt-2 text-2xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
-              Student Identity Verification
+              Registered Student Verification
             </h1>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
               Scan any student ID card QR code to view official basic student

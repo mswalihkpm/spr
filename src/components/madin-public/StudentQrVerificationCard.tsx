@@ -99,7 +99,7 @@ export default function StudentQrVerificationCard({
 
             <div className="space-y-1.5">
               <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#0082C8]">
-                MUTHA&apos;ALLIM KERALA
+                REGISTERED STUDENT
               </p>
               <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900">
                 {isRevoked
@@ -157,10 +157,10 @@ export default function StudentQrVerificationCard({
         <div className="px-6 sm:px-10 py-5 bg-white border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold tracking-[0.22em] uppercase text-[#0082C8]">
-              MUTHA&apos;ALLIM KERALA
+              REGISTERED STUDENT
             </p>
             <h1 className="text-lg sm:text-xl font-semibold text-slate-900">
-              Official Student Identity Verification
+              Official Registered Student Verification
             </h1>
           </div>
 
