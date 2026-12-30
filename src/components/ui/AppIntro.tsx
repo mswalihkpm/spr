@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { useAppBootstrap } from '@/context/AppBootstrapContext';
 
 interface AppIntroProps {
@@ -10,7 +11,15 @@ interface AppIntroProps {
   onComplete?: () => void;
 }
 
-export default function AppIntro({
+export default function AppIntro(props: AppIntroProps) {
+  const pathname = usePathname();
+  if (pathname?.startsWith('/qr')) {
+    return null;
+  }
+  return <AppIntroInner {...props} />;
+}
+
+function AppIntroInner({
   minDuration = 1600,
   maxDuration = 2600,
   onComplete,

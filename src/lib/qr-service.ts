@@ -64,8 +64,32 @@ export function generateSecureOpaqueToken(): string {
   return `spr_qr_${crypto.randomBytes(32).toString('hex')}`;
 }
 
+const DEFAULT_QR_PUBLIC_BASE_URL = 'https://msoerate.vercel.app';
+
 export function formatQrPayload(token: string): string {
-  return `${QR_PAYLOAD_PREFIX}${token.trim()}`;
+  const cleanToken = token.trim();
+  const explicitBaseUrl = (
+    process.env.QR_PUBLIC_BASE_URL ||
+    process.env.NEXT_PUBLIC_QR_PUBLIC_BASE_URL ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+
+  if (explicitBaseUrl && /^https?:\/\//i.test(explicitBaseUrl)) {
+    return `${explicitBaseUrl}/qr/${cleanToken}`;
+  }
+
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '');
+  if (
+    appUrl &&
+    /^https?:\/\//i.test(appUrl) &&
+    !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(appUrl)
+  ) {
+    return `${appUrl}/qr/${cleanToken}`;
+  }
+
+  return `${DEFAULT_QR_PUBLIC_BASE_URL}/qr/${cleanToken}`;
 }
 
 export function extractQrTokenFromPayload(raw: string): string {

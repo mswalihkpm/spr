@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { getAcademicMasterData, AcademicMasterData } from '@/lib/academic-client';
 import { fetchWithDedupe, invalidateClientCache, seedClientCache } from '@/lib/client-cache';
 
@@ -43,6 +44,8 @@ const AppBootstrapContext = createContext<BootstrapState>({
 });
 
 export function AppBootstrapProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isPublicQrRoute = Boolean(pathname?.startsWith('/qr'));
   const [isBootstrapped, setIsBootstrapped] = useState(globalBootstrapped);
   const [bootstrapProgress, setBootstrapProgress] = useState(globalBootstrapped ? 100 : 0);
   const [bootstrapStatus, setBootstrapStatus] = useState(
@@ -170,6 +173,9 @@ export function AppBootstrapProvider({ children }: { children: React.ReactNode }
   };
 
   useEffect(() => {
+    if (isPublicQrRoute) {
+      return;
+    }
     runBootstrap();
 
     const handleInvalidation = (e: any) => {
@@ -205,7 +211,7 @@ export function AppBootstrapProvider({ children }: { children: React.ReactNode }
       window.removeEventListener('spr-client-cache-invalidated', handleInvalidation);
       window.removeEventListener('spr-client-cache-cleared', handleClear);
     };
-  }, []);
+  }, [isPublicQrRoute]);
 
   const value = useMemo<BootstrapState>(
     () => ({
