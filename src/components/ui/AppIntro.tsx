@@ -37,7 +37,7 @@ function AppIntroInner({
   });
 
   const [fadeOut, setFadeOut] = useState(false);
-  const [footerText, setFooterText] = useState('2026 version 0.1');
+  const [footerText, setFooterText] = useState('2027 version 0.1');
   const [progress, setProgress] = useState(0);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
@@ -47,19 +47,26 @@ function AppIntroInner({
   const startTimeRef = useRef<number>(0);
   const completedRef = useRef<boolean>(false);
 
-  // Sync footer text from bootstrap display config or local cache
+  // Sync footer text from bootstrap display config or local cache (upgrade legacy 2026 version label to 2027)
   useEffect(() => {
+    const normalizeVersionLabel = (raw: string) =>
+      raw
+        .trim()
+        .replace(/\bversion\s+2026(?:-27)?\b/gi, '2027 version')
+        .replace(/\b2026(?:-27)?\s*version\b/gi, '2027 version');
+
     if (displayConfig?.introFooter) {
-      setFooterText(displayConfig.introFooter);
+      const normalized = normalizeVersionLabel(displayConfig.introFooter);
+      setFooterText(normalized);
       try {
-        if (typeof window !== 'undefined') localStorage.setItem('spr_intro_footer', displayConfig.introFooter);
+        if (typeof window !== 'undefined') localStorage.setItem('spr_intro_footer', normalized);
       } catch {}
       return;
     }
 
     try {
       const cached = typeof window !== 'undefined' ? localStorage.getItem('spr_intro_footer') : null;
-      if (cached) setFooterText(cached);
+      if (cached) setFooterText(normalizeVersionLabel(cached));
     } catch {}
   }, [displayConfig]);
 

@@ -45,7 +45,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<string>('INSTITUTION');
   const [institutionName, setInstitutionName] = useState('Madin School of Excellence');
   const [autoscrollSpeed, setAutoscrollSpeed] = useState('10');
-  const [introFooterText, setIntroFooterText] = useState('2026 version 0.1');
+  const [introFooterText, setIntroFooterText] = useState('2027 version 0.1');
 
   // Master Data
   const [masterData, setMasterData] = useState<any>({});
@@ -825,7 +825,7 @@ export default function SettingsPage() {
                   required
                   value={introFooterText}
                   onChange={(e) => setIntroFooterText(e.target.value)}
-                  placeholder="e.g. 2026 version 0.1"
+                  placeholder="e.g. 2027 version 0.1"
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-madin-900"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">

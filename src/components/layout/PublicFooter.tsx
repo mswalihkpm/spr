@@ -10,7 +10,7 @@ import BrandedShareModal from '@/components/modals/BrandedShareModal';
 import { executeBrandedShare, SharePayload } from '@/lib/share-utils';
 
 export default function PublicFooter() {
-  const [introFooter, setIntroFooter] = useState('2026 version 0.1');
+  const [introFooter, setIntroFooter] = useState('2027 version 0.1');
   const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
@@ -31,7 +31,13 @@ export default function PublicFooter() {
   useEffect(() => {
     fetchWithDedupe<any>('/api/display')
       .then((data) => {
-        if (data && data.introFooter) setIntroFooter(data.introFooter);
+        if (data && data.introFooter) {
+          const normalized = String(data.introFooter)
+            .trim()
+            .replace(/\bversion\s+2026(?:-27)?\b/gi, '2027 version')
+            .replace(/\b2026(?:-27)?\s*version\b/gi, '2027 version');
+          setIntroFooter(normalized);
+        }
       })
       .catch(() => {});
   }, []);

@@ -504,7 +504,7 @@ export default function MobileHeaderMenu({
               <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/80 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2 shrink-0">
                 <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                   <span>Official Portal</span>
-                  <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">v2026-27</span>
+                  <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">v2027</span>
                 </div>
 
                 <div className="flex items-center space-x-1.5 text-[10px] text-slate-500 dark:text-slate-400">
