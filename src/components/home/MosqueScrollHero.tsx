@@ -257,13 +257,14 @@ export default function MosqueScrollHero({
   const overlayOpacity = Math.max(0, 1 - progress / 0.38);
   const shadeOpacity = Math.max(0, 1 - progress / 0.55);
   const hintOpacity = Math.max(0, 1 - progress / 0.22);
-  const bottomBlendOpacity = Math.max(0, Math.min(1, (progress - 0.62) / 0.38));
+  const lightBlendOpacity = Math.max(0, Math.min(1, (progress - 0.42) / 0.58));
+  const darkBlendOpacity = Math.max(0, Math.min(1, (progress - 0.62) / 0.38));
 
   return (
     <section
       ref={containerRef}
       aria-label="Ma'din School of Excellence Showcase"
-      className="hidden sm:block relative w-full h-[185vh] bg-[#072E55] print:hidden select-none"
+      className="hidden sm:block relative w-full h-[185vh] bg-[#f8fafc] dark:bg-[#072E55] print:hidden select-none"
     >
       <div className="sticky top-0 left-0 w-full h-[100svh] overflow-hidden bg-[#072E55]">
         {/* Zero-JS instant paint of Frame 001 so the very first frame appears immediately on open */}
@@ -292,15 +293,36 @@ export default function MosqueScrollHero({
 
         {/* Subtle ambient top edge vignette for header legibility */}
         <div
-          className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#04182E]/60 via-[#04182E]/20 to-transparent pointer-events-none"
+          className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#04182E]/60 via-[#04182E]/20 to-transparent pointer-events-none dark:block"
+          style={{ opacity: Math.max(0, 1 - lightBlendOpacity * 0.85) }}
           aria-hidden="true"
         />
 
-        {/* Seamless twilight sapphire horizon blend emerging as frame 55 arrives */}
+        {/* LIGHT MODE: Large airy white/light shade sweeping across the last frame into #f8fafc light mode */}
         <div
-          className="absolute inset-x-0 bottom-0 h-[58vh] pointer-events-none"
+          className="dark:hidden absolute inset-0 pointer-events-none"
           style={{
-            opacity: bottomBlendOpacity,
+            opacity: lightBlendOpacity,
+            background:
+              'linear-gradient(to bottom, rgba(248, 250, 252, 0.25) 0%, rgba(248, 250, 252, 0.50) 35%, rgba(248, 250, 252, 0.82) 68%, rgba(248, 250, 252, 0.98) 90%, #f8fafc 100%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="dark:hidden absolute inset-x-0 bottom-0 h-[55vh] pointer-events-none"
+          style={{
+            opacity: Math.max(0, Math.min(1, (progress - 0.55) / 0.45)),
+            background:
+              'linear-gradient(to bottom, rgba(248, 250, 252, 0) 0%, rgba(248, 250, 252, 0.72) 55%, #f8fafc 100%)',
+          }}
+          aria-hidden="true"
+        />
+
+        {/* DARK MODE: Seamless twilight sapphire horizon blend emerging as frame 55 arrives */}
+        <div
+          className="hidden dark:block absolute inset-x-0 bottom-0 h-[58vh] pointer-events-none"
+          style={{
+            opacity: darkBlendOpacity,
             background:
               'linear-gradient(to bottom, rgba(14, 61, 107, 0) 0%, rgba(14, 61, 107, 0.58) 52%, rgba(14, 61, 107, 0.96) 88%, #0E3D6B 100%)',
           }}
