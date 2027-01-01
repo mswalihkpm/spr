@@ -34,6 +34,8 @@ import NewsDetailModal from '@/components/modals/NewsDetailModal';
 import ItemLeaderboardModal from '@/components/modals/ItemLeaderboardModal';
 import VideoLoader from '@/components/ui/VideoLoader';
 import PublicFooter from '@/components/layout/PublicFooter';
+import MosqueScrollHero from '@/components/home/MosqueScrollHero';
+import ScrollReveal from '@/components/home/ScrollReveal';
 import FirstVisitNotificationCard from '@/components/notifications/FirstVisitNotificationCard';
 import MobileHeaderMenu from '@/components/layout/MobileHeaderMenu';
 import HomepageTextNotification, { TextNotificationData } from '@/components/notifications/HomepageTextNotification';
@@ -108,6 +110,18 @@ export default function PublicHomePage() {
     () => bootstrapLeaderboard.length === 0 && !homeLeaderboardMemory.has('overview')
   );
   const [scrolled, setScrolled] = useState(false);
+  const [heroProgress, setHeroProgress] = useState(0);
+  const [heroCompleted, setHeroCompleted] = useState(false);
+
+  const handleHeroProgress = useCallback((p: number) => {
+    setHeroProgress(p);
+  }, []);
+
+  const handleHeroReachEnd = useCallback((reached: boolean) => {
+    setHeroCompleted(reached);
+  }, []);
+
+  const pastHero = heroProgress >= 0.9;
 
   // Sync state when bootstrap loads data
   useEffect(() => {
@@ -203,14 +217,7 @@ export default function PublicHomePage() {
       const scrollY = window.scrollY;
       setScrolled(scrollY > 20);
 
-      let isVisible = false;
-      if (searchContainerRef.current) {
-        const rect = searchContainerRef.current.getBoundingClientRect();
-        // Visible when hero search has scrolled past the sticky header (~60px)
-        isVisible = rect.bottom < 60;
-      } else {
-        isVisible = scrollY > 220;
-      }
+      const isVisible = heroCompleted;
 
       setHeaderSearchVisible((prev) => {
         if (prev !== isVisible) {
@@ -231,7 +238,7 @@ export default function PublicHomePage() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [searchQuery]);
+  }, [searchQuery, heroCompleted]);
 
   // Fetch Latest Updates: prioritize bootstrap, avoid duplicate network calls
   useEffect(() => {
@@ -618,12 +625,12 @@ export default function PublicHomePage() {
   const renderSearchDropdownContent = (closeDropdown: () => void) => {
     if (searching || !hasSearched) {
       return (
-        <div className="py-7 px-4 flex flex-col items-center justify-center space-y-2 text-center">
-          <Loader2 className="w-6 h-6 text-blue-600 dark:text-blue-400 animate-spin" />
-          <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+        <div className="py-7 px-4 flex flex-col items-center justify-center space-y-2 text-center bg-[#091E38]">
+          <Loader2 className="w-6 h-6 text-amber-400 animate-spin" />
+          <div className="text-xs font-bold text-slate-100">
             Searching programmes, exams & students...
           </div>
-          <div className="text-[10.5px] text-slate-400 dark:text-slate-500 font-medium">
+          <div className="text-[10.5px] text-sky-200/60 font-medium">
             Accessing SPR Registry
           </div>
         </div>
@@ -636,14 +643,14 @@ export default function PublicHomePage() {
           {/* Section 1: Programmes, Competitions & Exams */}
           {searchItems.length > 0 && (
             <div>
-              <div className="p-2.5 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-amber-950/40 dark:to-transparent border-b border-amber-200/60 dark:border-slate-800 flex items-center justify-between text-[11px] text-amber-900 dark:text-amber-300 font-bold">
+              <div className="p-2.5 bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border-b border-amber-300/20 flex items-center justify-between text-[11px] text-amber-200 font-bold">
                 <span className="flex items-center space-x-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
                   <span>Evaluated Leaderboards ({searchItems.length})</span>
                 </span>
-                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">Click to view leaderboard</span>
+                <span className="text-[10px] text-amber-300/80 font-medium">Click to view leaderboard</span>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+              <div className="divide-y divide-white/10 bg-[#091E38]">
                 {searchItems.map((item) => (
                   <button
                     key={`d-${item.type}-${item.id || item.name}`}
@@ -651,27 +658,27 @@ export default function PublicHomePage() {
                       closeDropdown();
                       handleItemClick(item);
                     }}
-                    className="w-full px-3.5 py-2.5 text-left bg-white dark:bg-slate-900 hover:bg-amber-50/70 dark:hover:bg-slate-800/80 flex items-center justify-between group transition-colors cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-left bg-[#091E38] hover:bg-[#102E52] flex items-center justify-between group transition-colors cursor-pointer"
                   >
                     <div className="min-w-0 pr-3">
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors truncate flex items-center space-x-1.5">
+                      <div className="text-xs font-bold text-slate-100 group-hover:text-amber-300 transition-colors truncate flex items-center space-x-1.5">
                         <span>{item.name}</span>
                       </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate flex items-center space-x-1.5 mt-0.5">
+                      <div className="text-[10px] text-sky-200/70 font-medium truncate flex items-center space-x-1.5 mt-0.5">
                         {item.parentName && (
-                          <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.2 rounded text-slate-700 dark:text-slate-300 font-semibold">
+                          <span className="bg-white/10 px-1.5 py-0.2 rounded text-slate-200 font-semibold">
                             {item.parentName}
                           </span>
                         )}
                         <span>• {item.categoryName}</span>
                         {item.participantCount > 0 && (
-                          <span className="text-blue-600 dark:text-blue-400 font-bold">
+                          <span className="text-sky-300 font-bold">
                             • {item.participantCount} evaluated
                           </span>
                         )}
                       </div>
                     </div>
-                    <div className="shrink-0 flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-2xs group-hover:bg-amber-500 group-hover:text-white transition">
+                    <div className="shrink-0 flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/35 text-amber-200 text-xs font-bold shadow-2xs group-hover:bg-amber-400 group-hover:text-slate-950 transition">
                       <span>Leaderboard</span>
                       <ArrowRight className="w-3 h-3 ml-0.5" />
                     </div>
@@ -684,16 +691,16 @@ export default function PublicHomePage() {
           {/* Section 2: Students */}
           {searchResults.length > 0 && (
             <div>
-              <div className="p-2.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+              <div className="p-2.5 bg-[#0C2545] border-b border-white/10 flex items-center justify-between text-[11px] text-sky-200/75 font-bold">
                 <span>Found {searchResults.length} Students</span>
                 <button
                   onClick={closeDropdown}
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
+                  className="text-sky-200/60 hover:text-white p-1"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+              <div className="divide-y divide-white/10 bg-[#091E38]">
                 {searchResults.map((st) => (
                   <button
                     key={st.id}
@@ -701,23 +708,23 @@ export default function PublicHomePage() {
                       closeDropdown();
                       handleStudentClick(st.id);
                     }}
-                    className="w-full px-3.5 py-2.5 text-left bg-white dark:bg-slate-900 hover:bg-blue-50/80 dark:hover:bg-slate-800/80 flex items-center justify-between group transition-colors duration-150 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-left bg-[#091E38] hover:bg-[#102E52] flex items-center justify-between group transition-colors duration-150 cursor-pointer"
                   >
                     <div className="flex items-center space-x-2.5 min-w-0">
                       <StudentAvatar photoUrl={st.photoUrl} name={st.fullName} size="sm" />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
+                        <div className="text-xs font-bold text-slate-100 group-hover:text-amber-300 transition-colors truncate">
                           {st.fullName}
                         </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate flex items-center space-x-1 mt-0.5">
-                          <span className="font-mono font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 px-1.5 py-0.2 rounded border border-blue-200 dark:border-blue-800 text-[9.5px]">
+                        <div className="text-[10px] text-sky-200/70 font-medium truncate flex items-center space-x-1 mt-0.5">
+                          <span className="font-mono font-bold text-amber-200 bg-amber-400/15 px-1.5 py-0.2 rounded border border-amber-300/30 text-[9.5px]">
                             {st.sprStudentId || st.studentId}
                           </span>
                           <span>• Standard {formatClassNumber(st.className)} {st.division ? `(${st.division})` : ''} {st.schoolName ? `• ${st.schoolName}` : ''}</span>
                         </div>
                       </div>
                     </div>
-                    <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition shadow-2xs shrink-0 ml-2">
+                    <div className="w-6 h-6 rounded-lg bg-sky-400/15 text-sky-300 flex items-center justify-center group-hover:bg-amber-400 group-hover:text-slate-950 transition shadow-2xs shrink-0 ml-2">
                       <Trophy className="w-3 h-3" />
                     </div>
                   </button>
@@ -730,15 +737,15 @@ export default function PublicHomePage() {
     }
 
     return (
-      <div className="py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-        <p>No programmes, exams or students found for &ldquo;<span className="font-semibold text-slate-800 dark:text-slate-200">{searchQuery}</span>&rdquo;</p>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Try searching by student name, ID code (e.g. MSOE), or programme name (e.g. HS Essay, Elocution).</p>
+      <div className="py-6 px-4 text-center text-xs text-sky-200/70 bg-[#091E38]">
+        <p>No programmes, exams or students found for &ldquo;<span className="font-semibold text-white">{searchQuery}</span>&rdquo;</p>
+        <p className="text-[11px] text-sky-200/50 mt-1">Try searching by student name, ID code (e.g. MSOE), or programme name (e.g. HS Essay, Elocution).</p>
       </div>
     );
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-900 dark:text-slate-100 flex flex-col selection:bg-blue-600 selection:text-white antialiased transition-colors duration-300">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] sm:bg-[#072E55] sm:dark:bg-[#05182E] text-slate-900 dark:text-slate-100 sm:text-slate-100 flex flex-col selection:bg-blue-600 sm:selection:bg-amber-400 selection:text-white sm:selection:text-slate-950 antialiased transition-colors duration-300">
       {/* Secret Toast Indicator upon successful 3-click trigger */}
       {themeNotification.visible && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none animate-slide-down">
@@ -749,10 +756,14 @@ export default function PublicHomePage() {
         </div>
       )}
 
-      {/* Header with Very Low Opacity & Backdrop Blur */}
+      {/* Mobile: Previous Sticky Light/Dark Header | PC: Fixed Translucent Twilight Glass Header */}
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 animate-slide-down bg-white/20 dark:bg-slate-950/45 backdrop-blur-md border-b border-white/30 dark:border-slate-800/40 shadow-xs print:hidden pt-[max(0.6rem,env(safe-area-inset-top))] ${
-          scrolled ? 'py-2 sm:py-3 bg-white/25 dark:bg-slate-950/60' : 'py-2.5 sm:py-4 bg-white/15 dark:bg-slate-950/35'
+        className={`sticky sm:fixed top-0 left-0 right-0 z-40 transition-all duration-300 sm:duration-500 backdrop-blur-md border-b print:hidden pt-[max(0.6rem,env(safe-area-inset-top))] ${
+          pastHero
+            ? 'py-2 sm:py-2.5 bg-white/25 dark:bg-slate-950/60 border-white/30 dark:border-slate-800/40 sm:bg-[#061830]/85 sm:dark:bg-[#061830]/85 sm:border-amber-300/20 sm:shadow-xl sm:shadow-black/30'
+            : scrolled
+            ? 'py-2 sm:py-3 bg-white/25 dark:bg-slate-950/60 border-white/30 dark:border-slate-800/40 sm:bg-[#061A30]/35 sm:dark:bg-[#061A30]/35 sm:border-white/15'
+            : 'py-2.5 sm:py-3.5 bg-white/15 dark:bg-slate-950/35 border-white/30 dark:border-slate-800/40 sm:bg-[#061A30]/20 sm:dark:bg-[#061A30]/20 sm:border-white/10'
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
@@ -802,29 +813,29 @@ export default function PublicHomePage() {
             <>
               {/* Logo & Mobile Branding (EXCELLENCE) */}
               <Link href="/" className="flex items-center space-x-2.5 sm:space-x-3 group shrink-0">
-                <div className="w-9 h-9 sm:w-12 sm:h-12 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
+                <div className="w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
                   <OptimizedImage
                     src="/logo.png"
                     alt="School of Excellence"
-                    width={48}
-                    height={48}
-                    className="w-full h-full object-contain drop-shadow-xs"
+                    width={44}
+                    height={44}
+                    className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
                     priority
                   />
                 </div>
                 <div>
                   {/* Desktop Branding */}
                   <div className="hidden sm:block">
-                    <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+                    <h1 className="text-base sm:text-lg font-black tracking-tight text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
                       MADIN SCHOOL OF EXCELLENCE
                     </h1>
-                    <div className="text-[11px] font-bold text-blue-600 dark:text-blue-400 tracking-wider uppercase flex items-center space-x-1.5 mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <div className="text-[11px] font-bold text-amber-300 tracking-wider uppercase flex items-center space-x-1.5 mt-0.5 drop-shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       <span>SPR Evaluation Platform</span>
                     </div>
                   </div>
 
-                  {/* Clean Mobile Branding: EXCELLENCE */}
+                  {/* Clean Mobile Branding: EXCELLENCE (Previous Style) */}
                   <div className="sm:hidden flex flex-col">
                     <div className="text-[11px] font-black tracking-tight text-slate-900 dark:text-white uppercase leading-none">
                       EXCELLENCE
@@ -845,8 +856,8 @@ export default function PublicHomePage() {
                     : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'
                 }`}
               >
-                <div className="w-full relative bg-white/95 dark:bg-slate-900/95 rounded-xl shadow-md border border-slate-200/90 dark:border-slate-800 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 transition-all px-3 py-1.5 flex items-center">
-                  <Search className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
+                <div className="w-full relative bg-[#0B2647]/90 rounded-xl shadow-md border border-sky-200/20 focus-within:border-amber-400/80 focus-within:ring-2 focus-within:ring-amber-400/20 transition-all px-3 py-1.5 flex items-center">
+                  <Search className="w-4 h-4 text-sky-200/70 mr-2 shrink-0" />
                   <input
                     ref={headerSearchInputRef}
                     type="text"
@@ -862,10 +873,10 @@ export default function PublicHomePage() {
                     }}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search student, programme or exam..."
-                    className="w-full text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 bg-transparent outline-none font-semibold"
+                    className="w-full text-xs text-white placeholder-sky-200/55 bg-transparent outline-none font-semibold"
                   />
                   {searching && (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 mr-2 shrink-0" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 mr-2 shrink-0" />
                   )}
                   {searchQuery && (
                     <button
@@ -875,7 +886,7 @@ export default function PublicHomePage() {
                         setSearchItems([]);
                         setShowHeaderSearchDropdown(false);
                       }}
-                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 mr-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="p-1 text-sky-200/70 hover:text-white mr-1 rounded-full hover:bg-white/10"
                       title="Clear search"
                     >
                       <X className="w-3 h-3" />
@@ -885,7 +896,7 @@ export default function PublicHomePage() {
 
                 {/* Completely Opaque Search Dropdown for Header Search */}
                 {showHeaderSearchDropdown && searchQuery.trim().length >= 1 && (
-                  <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-[100] max-h-96 overflow-y-auto animate-slide-up divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="absolute left-0 right-0 top-full mt-2 bg-[#091E38] rounded-2xl shadow-2xl border border-sky-200/20 overflow-hidden z-[100] max-h-96 overflow-y-auto animate-slide-up divide-y divide-white/10">
                     {renderSearchDropdownContent(() => setShowHeaderSearchDropdown(false))}
                   </div>
                 )}
@@ -895,11 +906,11 @@ export default function PublicHomePage() {
               <div className="flex items-center space-x-2 shrink-0">
                 <Link
                   href="/updates"
-                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-amber-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-transparent dark:border-slate-800 btn-interactive"
+                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#0B2647]/50 hover:bg-[#133A68]/80 text-amber-300 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-white/15 btn-interactive backdrop-blur-sm"
                   title="Official News & Announcements"
                   aria-label="Updates"
                 >
-                  <Megaphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400" />
+                  <Megaphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
                 </Link>
                 {/* Search icon triggers in-header search on mobile */}
                 <button
@@ -911,7 +922,7 @@ export default function PublicHomePage() {
                       setTimeout(() => mobileHeaderSearchInputRef.current?.focus(), 50);
                     }
                   }}
-                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-blue-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-transparent dark:border-slate-800 btn-interactive ${
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-blue-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 sm:bg-[#0B2647]/50 sm:hover:bg-[#133A68]/80 sm:text-sky-100 sm:hover:text-amber-300 flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-transparent dark:border-slate-800 sm:border-white/15 btn-interactive sm:backdrop-blur-sm ${
                     headerSearchVisible ? 'sm:hidden' : ''
                   }`}
                   title="Search Students & Programs"
@@ -921,23 +932,23 @@ export default function PublicHomePage() {
                 </button>
                 <Link
                   href="/leaderboard"
-                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-amber-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-transparent dark:border-slate-800 btn-interactive"
+                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#0B2647]/50 hover:bg-[#133A68]/80 text-amber-300 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-white/15 btn-interactive backdrop-blur-sm"
                   title="Open Full Standings"
                   aria-label="Leaderboard"
                 >
-                  <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400" />
+                  <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
                 </Link>
                 <Link
                   href="/categories"
-                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-transparent dark:border-slate-800 btn-interactive"
+                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#0B2647]/50 hover:bg-[#133A68]/80 text-sky-300 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-white/15 btn-interactive backdrop-blur-sm"
                   title="Evaluation Categories & Wings"
                   aria-label="Categories"
                 >
-                  <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400" />
+                  <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-300" />
                 </Link>
                 <Link
                   href={currentStudent ? '/student/dashboard' : '/student/login'}
-                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-emerald-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-transparent dark:border-slate-800 btn-interactive"
+                  className="hidden sm:flex w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#0B2647]/50 hover:bg-[#133A68]/80 text-emerald-300 items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 shadow-xs border border-white/15 btn-interactive backdrop-blur-sm"
                   title={
                     currentStudent
                       ? `My Student Dashboard (${currentStudent.fullName || currentStudent.sprStudentId})`
@@ -945,9 +956,9 @@ export default function PublicHomePage() {
                   }
                   aria-label={currentStudent ? 'My Student Dashboard' : 'Student Portal'}
                 >
-                  <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />
+                  <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300" />
                 </Link>
-                <MobileHeaderMenu />
+                <MobileHeaderMenu buttonClassName="sm:!bg-[#0B2647]/50 sm:hover:!bg-[#133A68]/80 sm:!border sm:!border-white/15 sm:!text-white sm:[&_svg]:!text-white sm:backdrop-blur-sm" />
               </div>
             </>
           )}
@@ -1094,41 +1105,110 @@ export default function PublicHomePage() {
         </div>
       )}
 
-      {/* Top Hero Section with Rich Sunset Mosque Background (Clarity & Vivid Colors) */}
-      <section className="relative overflow-hidden pt-8 pb-6 sm:pt-10 sm:pb-8 print:hidden">
+      {/* MOBILE ONLY: Previous Hero Layout with New Mosque Photo (No Scroll Frame Animation) */}
+      <section className="sm:hidden relative overflow-hidden pt-8 pb-6 print:hidden">
         {/* Secret Imaginary Box for Theme Toggle (Click 3 times to switch Dark/Light mode) */}
         <div
           onClick={handleSecretBoxTripleClick}
-          className="absolute top-0 left-0 w-[34%] sm:w-[28%] md:w-[26%] lg:w-[24%] h-[68%] sm:h-[75%] z-25 cursor-default select-none pointer-events-auto"
+          className="absolute top-0 left-0 w-[34%] h-[68%] z-25 cursor-default select-none pointer-events-auto"
           aria-hidden="true"
         />
 
-        {/* Rich Sunset Mosque Background Image with High Clarity */}
+        {/* New Mosque Background Photo */}
         <div
-          className="absolute inset-0 overflow-hidden opacity-[0.70] dark:opacity-[0.62] pointer-events-none select-none transition-opacity duration-500"
+          className="absolute inset-0 overflow-hidden opacity-100 pointer-events-none select-none transition-opacity duration-500"
           style={{ height: '90%' }}
         >
-          <OptimizedImage
-            src="/hero-bg.jpg"
+          <img
+            src="/mobile-hero-bg.jpg"
             alt=""
             aria-hidden="true"
-            priority
             className="w-full h-full object-cover object-center"
           />
         </div>
-        {/* Light black shadow on the background image in homepage when the app is in dark mode */}
+        {/* Dark shade overlay so mobile hero text stays sharp and legible over the mosque */}
         <div
-          className="absolute inset-0 bg-black/0 dark:bg-black/55 pointer-events-none transition-colors duration-500"
+          className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/50 to-black/60 dark:from-black/60 dark:via-black/55 dark:to-black/70 pointer-events-none transition-colors duration-500"
           style={{ height: '90%' }}
         />
-        {/* Soft, Transparent Gradient blending seamlessly into light and dark page backgrounds */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/10 via-75% to-[#f8fafc] dark:from-transparent dark:via-[#080e1e]/40 dark:to-[#080e1e] pointer-events-none transition-colors duration-500" />
-        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#f8fafc] to-transparent dark:from-[#080e1e] dark:to-transparent pointer-events-none transition-colors duration-500" />
+        {/* Soft Transparent Gradient blending into light/dark page backgrounds at bottom */}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent via-68% to-[#f8fafc] dark:from-transparent dark:via-[#080e1e]/25 dark:via-68% dark:to-[#080e1e] pointer-events-none transition-colors duration-500" />
+        <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-[#f8fafc] to-transparent dark:from-[#080e1e] dark:to-transparent pointer-events-none transition-colors duration-500" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Active Text Notifications - Stacked one below another in Sky Area on PC */}
+        <div className="relative max-w-7xl mx-auto px-4">
+          <div className="max-w-4xl mx-auto text-center space-y-3 pb-4">
+            {/* Active Text Notifications - Mobile View */}
+            {activeNotifications.length > 0 && (
+              <div className="mb-3 w-full max-w-md mx-auto z-40 flex flex-col space-y-2.5">
+                {activeNotifications.map((notif, idx) => (
+                  <div
+                    key={notif.id}
+                    style={{ animationDelay: `${idx * 120}ms` }}
+                  >
+                    <HomepageTextNotification
+                      notification={notif}
+                      onClose={() =>
+                        setActiveNotifications((prev) => prev.filter((n) => n.id !== notif.id))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="max-w-3xl mx-auto space-y-2">
+              <h2 className="text-xl font-black text-white tracking-tight leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] animate-slide-up">
+                Elevating Potential Through{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+                  Holistic Performance Analytics
+                </span>
+              </h2>
+
+              <p className="text-[11px] text-white/95 max-w-xl mx-auto leading-relaxed font-semibold animate-slide-up delay-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+                A comprehensive, multi-dimensional evaluation benchmark uniting Islamic education, academic excellence, leadership, creative arts, and literacy.
+              </p>
+            </div>
+
+            {/* Quick Counters */}
+            <div className="pt-1 grid grid-cols-2 gap-2 max-w-xs mx-auto relative z-10">
+              <div className="p-2 bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-sm animate-slide-left delay-200 card-interactive flex flex-col items-center justify-center text-center">
+                <div className="text-base font-black text-blue-600 dark:text-blue-400 flex items-center justify-center space-x-1.5 text-center">
+                  {loadingLeaderboard ? (
+                    <span className="inline-flex items-center space-x-1 text-xs font-bold text-blue-600 dark:text-blue-400 animate-pulse">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-ping inline-block mr-1"></span>
+                      <span>Calculating...</span>
+                    </span>
+                  ) : (
+                    <span>{leaderboard.length}</span>
+                  )}
+                </div>
+                <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5 text-center">Evaluated Students</div>
+              </div>
+              <div className="p-2 bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-sm animate-slide-right delay-200 card-interactive flex flex-col items-center justify-center text-center">
+                <div className="text-base font-black text-indigo-600 dark:text-indigo-400 text-center">9 Wings</div>
+                <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5 text-center">Curricular & Co-curricular</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* PC ONLY: Full-Viewport Scroll-Scrubbed Mosque Opening (All 55 Frames: frame-001 -> frame-055) */}
+      <MosqueScrollHero
+        onProgressChange={handleHeroProgress}
+        onReachEnd={handleHeroReachEnd}
+      >
+        {/* Secret Imaginary Box for Theme Toggle (Click 3 times to switch Dark/Light mode) */}
+        <div
+          onClick={handleSecretBoxTripleClick}
+          className="absolute top-0 left-0 w-[26%] sm:w-[22%] h-[42%] z-10 cursor-default select-none pointer-events-auto"
+          aria-hidden="true"
+        />
+
+        <div className="relative w-full max-w-4xl mx-auto text-center space-y-4 sm:space-y-5 z-20">
+          {/* Active Text Notifications - PC & Mobile */}
           {activeNotifications.length > 0 && (
-            <div className="hidden sm:flex flex-col space-y-3 absolute top-1 sm:top-2 left-4 sm:left-6 lg:left-8 w-72 sm:w-80 md:w-96 z-40">
+            <div className="flex flex-col space-y-2.5 max-w-md sm:max-w-xl mx-auto z-40">
               {activeNotifications.map((notif, idx) => (
                 <div
                   key={notif.id}
@@ -1145,43 +1225,29 @@ export default function PublicHomePage() {
             </div>
           )}
 
-          {/* Hero Content with Smooth Staggered Slide-In & Harmonious Sunset Lighting */}
-          <div id="search-section" className="max-w-4xl mx-auto text-center space-y-3 sm:space-y-4 pb-4 sm:pb-8">
-            {/* Active Text Notifications - Stacked one below another in Mobile View */}
-            {activeNotifications.length > 0 && (
-              <div className="sm:hidden mb-3 w-full max-w-md mx-auto z-40 flex flex-col space-y-2.5">
-                {activeNotifications.map((notif, idx) => (
-                  <div
-                    key={notif.id}
-                    style={{ animationDelay: `${idx * 120}ms` }}
-                  >
-                    <HomepageTextNotification
-                      notification={notif}
-                      onClose={() =>
-                        setActiveNotifications((prev) => prev.filter((n) => n.id !== notif.id))
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="max-w-3xl mx-auto space-y-2 sm:space-y-3">
-              <h2 className="text-xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-snug drop-shadow-lg animate-slide-up">
+          {/* Starting Hero Components (Displayed right over Frame 001 with black shade) */}
+          <div id="search-section" className="space-y-4 sm:space-y-5">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.26em] text-amber-200/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
+              Ma&apos;din School of Excellence
+            </p>
+
+            <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-3">
+              <h2 className="text-2xl sm:text-4xl lg:text-[3.3rem] font-black text-white tracking-tight leading-[1.12] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]">
                 Elevating Potential Through <br className="hidden sm:inline" />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 drop-shadow-md">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500">
                   Holistic Performance Analytics
                 </span>
               </h2>
 
-              <p className="text-[11px] sm:text-base text-white/95 max-w-xl mx-auto leading-relaxed font-semibold animate-slide-up delay-100 drop-shadow-md">
+              <p className="text-xs sm:text-base text-slate-100/95 max-w-xl mx-auto leading-relaxed font-medium drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
                 A comprehensive, multi-dimensional evaluation benchmark uniting Islamic education, academic excellence, leadership, creative arts, and literacy.
               </p>
             </div>
 
-            {/* Quick Student Search Box (Desktop Only; on mobile it is accessed via Header search icon) */}
-            <div ref={searchContainerRef} className="hidden sm:block pt-2 max-w-2xl mx-auto relative z-30 text-left animate-slide-up delay-150">
-              <div className="relative bg-white dark:bg-slate-900/90 rounded-2xl shadow-xl shadow-slate-300/40 dark:shadow-black/50 border-2 border-slate-200/90 dark:border-slate-800 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/15 transition-all p-1.5 sm:p-2 flex items-center">
-                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 ml-2.5 shrink-0" />
+            {/* Quick Student Search Box (Desktop Only; on mobile accessed via Header search icon) */}
+            <div ref={searchContainerRef} className="hidden sm:block pt-1 max-w-2xl mx-auto relative z-40 text-left">
+              <div className="relative bg-[#07192F]/82 backdrop-blur-xl rounded-2xl shadow-2xl shadow-black/40 border border-white/25 focus-within:border-amber-400/85 focus-within:ring-4 focus-within:ring-amber-400/20 transition-all p-1.5 sm:p-2 flex items-center">
+                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 ml-2.5 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -1196,10 +1262,10 @@ export default function PublicHomePage() {
                   }}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search student, programme (e.g. HS Essay, Elocution), or exam..."
-                  className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 bg-transparent outline-none font-semibold"
+                  className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-white placeholder-slate-300/75 bg-transparent outline-none font-semibold"
                 />
                 {searching && (
-                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mr-3 shrink-0" />
+                  <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mr-3 shrink-0" />
                 )}
                 {searchQuery && (
                   <button
@@ -1209,7 +1275,7 @@ export default function PublicHomePage() {
                       setSearchItems([]);
                       setShowSearchDropdown(false);
                     }}
-                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 mr-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="p-1 text-slate-300 hover:text-white mr-2 rounded-full hover:bg-white/10"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1218,38 +1284,64 @@ export default function PublicHomePage() {
 
               {/* Completely Opaque Isolated Search Dropdown (z-[100]) */}
               {showSearchDropdown && searchQuery.trim().length >= 1 && (
-                <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-[100] max-h-96 overflow-y-auto animate-slide-up divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="absolute left-0 right-0 top-full mt-2 bg-[#091E38] rounded-2xl shadow-2xl border border-sky-200/25 overflow-hidden z-[100] max-h-[38vh] sm:max-h-72 overflow-y-auto animate-slide-up divide-y divide-white/10">
                   {renderSearchDropdownContent(() => setShowSearchDropdown(false))}
                 </div>
               )}
             </div>
 
             {/* Quick Counters */}
-            <div className="pt-1 sm:pt-2 grid grid-cols-2 gap-2 sm:gap-4 max-w-xs sm:max-w-md mx-auto relative z-10">
-              <div className="p-2 sm:p-3.5 bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm animate-slide-left delay-200 card-interactive flex flex-col items-center justify-center text-center">
-                <div className="text-base sm:text-2xl font-black text-blue-600 dark:text-blue-400 flex items-center justify-center space-x-1.5 text-center">
+            <div className="pt-1 grid grid-cols-2 gap-3 sm:gap-4 max-w-xs sm:max-w-md mx-auto relative z-10">
+              <div className="p-3 sm:p-4 bg-[#07192F]/75 backdrop-blur-xl rounded-2xl border border-white/20 shadow-xl shadow-black/30 card-interactive flex flex-col items-center justify-center text-center">
+                <div className="text-lg sm:text-2xl font-black text-amber-300 flex items-center justify-center space-x-1.5 text-center">
                   {loadingLeaderboard ? (
-                    <span className="inline-flex items-center space-x-1 text-xs font-bold text-blue-600 dark:text-blue-400 animate-pulse">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-ping inline-block mr-1"></span>
+                    <span className="inline-flex items-center space-x-1 text-xs font-bold text-amber-300 animate-pulse">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-ping inline-block mr-1"></span>
                       <span>Calculating...</span>
                     </span>
                   ) : (
                     <span>{leaderboard.length}</span>
                   )}
                 </div>
-                <div className="text-[10px] sm:text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5 text-center">Evaluated Students</div>
+                <div className="text-[10px] sm:text-xs font-semibold text-slate-100/80 mt-0.5 text-center">Evaluated Students</div>
               </div>
-              <div className="p-2 sm:p-3.5 bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm animate-slide-right delay-200 card-interactive flex flex-col items-center justify-center text-center">
-                <div className="text-base sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 text-center">6 Wings</div>
-                <div className="text-[10px] sm:text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5 text-center">Curricular & Co-curricular</div>
+              <div className="p-3 sm:p-4 bg-[#07192F]/75 backdrop-blur-xl rounded-2xl border border-white/20 shadow-xl shadow-black/30 card-interactive flex flex-col items-center justify-center text-center">
+                <div className="text-lg sm:text-2xl font-black text-sky-300 text-center">9 Wings</div>
+                <div className="text-[10px] sm:text-xs font-semibold text-slate-100/80 mt-0.5 text-center">Curricular & Co-curricular</div>
               </div>
             </div>
           </div>
+        </div>
+      </MosqueScrollHero>
 
-          {/* Loading Process Video Container */}
-          {isLoadingCurrentLeaderboard && (
-            <div className="mt-4 pb-6 relative z-10 flex justify-center animate-fade-in">
-              <div className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-md max-w-sm w-full flex flex-col items-center justify-center text-center">
+      {/* Mobile: Previous Light/Dark Background | PC: Seamless Twilight Sapphire & Mosque Gold Content Flow */}
+      <div className="relative flex-1 bg-transparent sm:bg-gradient-to-b sm:from-[#0E3D6B] sm:via-[#092445] sm:via-25% sm:to-[#051424] sm:dark:from-[#0E3D6B] sm:dark:via-[#071930] sm:dark:to-[#030A14] text-slate-900 dark:text-slate-100 sm:text-slate-100 overflow-x-clip print:hidden pt-0 sm:pt-10">
+        {/* Soft Ambient Golden Dome & Celestial Sapphire Glows (PC Only) */}
+        <div
+          className="hidden sm:block absolute top-8 left-1/2 -translate-x-1/2 w-[900px] h-[340px] rounded-full bg-amber-400/[0.08] blur-[120px] pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="hidden sm:block absolute top-[38%] -left-48 w-[520px] h-[520px] rounded-full bg-sky-400/[0.08] blur-[130px] pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="hidden sm:block absolute bottom-40 -right-40 w-[480px] h-[480px] rounded-full bg-amber-300/[0.06] blur-[120px] pointer-events-none"
+          aria-hidden="true"
+        />
+
+        {/* Loading Process Video Container (uses new transparent logo progress video) */}
+        {isLoadingCurrentLeaderboard && (
+          <ScrollReveal unlocked={heroCompleted} immediate delay={40} direction="scale">
+            <div className="py-4 sm:py-6 px-4 relative z-10 flex justify-center">
+              <div className="sm:hidden bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm rounded-3xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-md max-w-sm w-full flex flex-col items-center justify-center text-center">
+                <VideoLoader
+                  size="lg"
+                  text={leaderboardTab === 'ACTIVE' ? 'Loading Active Live Standings...' : 'Loading SPR Live Standings...'}
+                  subtext="Accessing Student Performance Registry"
+                />
+              </div>
+              <div className="hidden sm:flex dark bg-[#0A203B]/80 backdrop-blur-xl rounded-3xl p-8 border border-amber-300/20 shadow-2xl shadow-black/30 max-w-sm w-full flex-col items-center justify-center text-center">
                 <VideoLoader
                   size="lg"
                   text={leaderboardTab === 'ACTIVE' ? 'Loading Active Live Standings...' : 'Loading SPR Live Standings...'}
@@ -1257,21 +1349,23 @@ export default function PublicHomePage() {
                 />
               </div>
             </div>
-          )}
+          </ScrollReveal>
+        )}
 
-          {/* Top 3 Institutional Podium Showcase (Dynamic Rank & Tie-Aware Layout) */}
-          {!isLoadingCurrentLeaderboard && top3.length >= 3 && (
-            <div className="mt-2 pb-6 relative z-10">
-              <div className="text-center mb-5 animate-slide-up delay-200">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 bg-blue-50/90 dark:bg-blue-950/60 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800/80 shadow-2xs">
+        {/* Section 1 (After Zoom on PC / Immediately on Mobile): Top 3 Institutional Podium Showcase */}
+        {!isLoadingCurrentLeaderboard && top3.length >= 3 && (
+          <ScrollReveal unlocked={heroCompleted} immediate delay={40} direction="up">
+            <section className="mt-2 sm:mt-0 py-4 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full relative z-10">
+              <div className="text-center mb-5 sm:mb-8">
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 bg-blue-50/90 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/80 sm:text-amber-200 sm:dark:text-amber-200 sm:bg-amber-400/12 sm:dark:bg-amber-400/12 px-3 sm:px-3.5 py-1 rounded-full sm:border-amber-300/30 sm:dark:border-amber-300/30 shadow-2xs">
                   {leaderboardTab === 'ACTIVE' ? '⚡ Top Active Honors' : 'Top Institutional Honors'}
                 </span>
-                <h3 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 drop-shadow-2xs">
+                <h3 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white sm:text-white mt-1.5 sm:mt-2.5 drop-shadow-2xs sm:drop-shadow-sm">
                   {leaderboardTab === 'ACTIVE'
                     ? `Active Standings Podium (${activeSettings?.mode === 'DATE' && activeSettings.customDate ? `Since ${activeSettings.customDate}` : `Last ${activeSettings?.days || 30} Days`})`
                     : 'Overall SPR Champions'}
                 </h3>
-                <p className="text-[11px] sm:text-sm text-slate-600 dark:text-slate-400 font-medium mt-0.5">
+                <p className="text-[11px] sm:text-sm text-slate-600 dark:text-slate-400 sm:text-sky-100/70 sm:dark:text-sky-100/70 font-medium mt-0.5 sm:mt-1">
                   {leaderboardTab === 'ACTIVE'
                     ? 'Top performers based on activities recorded strictly in the active period.'
                     : 'Leading institutional benchmarks across all evaluation wings'}
@@ -1290,17 +1384,16 @@ export default function PublicHomePage() {
               </div>
 
               {/* Top 3 Toppers: Vertically downward layout, 1st at center, 2nd at left, 3rd at right, box sizes reducing by rank */}
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-4 max-w-4xl mx-auto items-end px-1 sm:px-0 pt-2 sm:pt-4">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-5 max-w-4xl mx-auto items-end px-0.5 sm:px-0 pt-2 sm:pt-4">
                 {/* Left Column: 2nd Rank (Silver - Medium Box Size) */}
                 {(() => {
                   const student = top3[1];
-                  const rank = student?.rank ?? 2;
                   const isTied = student?.isTied || animatedEntries.filter((s) => s.spr === student?.spr).length > 1;
 
                   return (
                     <div
                       onClick={() => handleStudentClick(student?.studentId)}
-                      className="w-full cursor-pointer rounded-2xl sm:rounded-3xl p-2 sm:p-4 border-2 border-slate-300/90 dark:border-slate-700 bg-gradient-to-b from-slate-50/90 via-white to-white dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900 shadow-xs hover:shadow-md transition-all leaderboard-podium-card flex flex-col items-center justify-between text-center min-h-[180px] sm:min-h-[240px] group animate-podium-2 hover:-translate-y-1"
+                      className="w-full cursor-pointer rounded-2xl sm:rounded-3xl p-2 sm:p-4 border-2 sm:border border-slate-300/90 dark:border-slate-700 sm:border-sky-200/35 bg-gradient-to-b from-slate-50/90 via-white to-white dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900 sm:from-sky-200/15 sm:via-[#0B2342]/90 sm:to-[#07182E]/95 sm:dark:from-sky-200/15 sm:dark:via-[#0B2342]/90 sm:dark:to-[#07182E]/95 sm:backdrop-blur-xl shadow-xs sm:shadow-xl sm:shadow-black/25 hover:shadow-md sm:hover:border-sky-200/60 transition-all leaderboard-podium-card flex flex-col items-center justify-between text-center min-h-[180px] sm:min-h-[245px] group animate-podium-2 sm:animate-none hover:-translate-y-1 sm:hover:-translate-y-1.5"
                     >
                       <div className="flex flex-col items-center mb-1">
                         <div className="relative">
@@ -1308,33 +1401,33 @@ export default function PublicHomePage() {
                             photoUrl={student?.photoUrl}
                             name={student?.studentName || student?.name || 'Student'}
                             size="lg"
-                            className="w-11 h-11 sm:w-16 sm:h-16 ring-2 sm:ring-3 ring-slate-300 dark:ring-slate-600 shadow-xs"
+                            className="w-11 h-11 sm:w-16 sm:h-16 ring-2 sm:ring-3 ring-slate-300 dark:ring-slate-600 sm:ring-slate-300/70 shadow-xs sm:shadow-md"
                           />
-                          <span className="absolute -bottom-1 -right-1 text-[11px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded-full font-black bg-white dark:bg-slate-800 shadow-2xs border border-slate-200 dark:border-slate-700">
+                          <span className="absolute -bottom-1 -right-1 text-[11px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded-full font-black bg-white dark:bg-slate-800 sm:bg-[#0D2849] sm:dark:bg-[#0D2849] shadow-2xs sm:shadow-sm border border-slate-200 dark:border-slate-700 sm:border-sky-200/40">
                             🥈
                           </span>
                         </div>
-                        <div className="text-[8px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 sm:px-2.5 py-0.5 rounded-full shadow-2xs border bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 mt-1 sm:mt-1.5">
+                        <div className="text-[8px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 sm:px-2.5 py-0.5 rounded-full shadow-2xs border bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 sm:bg-sky-200/15 sm:dark:bg-sky-200/15 sm:text-sky-100 sm:dark:text-sky-100 sm:border-sky-200/30 sm:dark:border-sky-200/30 mt-1 sm:mt-1.5">
                           ★ 2nd Rank {isTied ? '(Joint)' : ''} ★
                         </div>
                       </div>
 
                       <div className="w-full min-w-0 px-0.5">
-                        <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 leading-tight line-clamp-2">
+                        <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 dark:text-white sm:text-white group-hover:text-blue-600 sm:group-hover:text-sky-200 leading-tight line-clamp-2">
                           {student?.studentName || student?.name}
                         </h4>
-                        <div className="text-[8.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                        <div className="text-[8.5px] sm:text-xs text-slate-500 dark:text-slate-400 sm:text-sky-200/65 sm:dark:text-sky-200/65 font-medium mt-0.5">
                           Std {formatClassNumber(student?.className)}
                         </div>
                       </div>
 
-                      <div className="w-full pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1">
-                        <span className="text-[11px] sm:text-lg font-bold text-slate-800 dark:text-slate-100">
-                          {formatScore(student?.overallScore ?? student?.spr)} <span className="text-[9px] sm:text-xs font-semibold text-slate-500">pts</span>
+                      <div className="w-full pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800 sm:border-white/10 sm:dark:border-white/10 flex items-center justify-center gap-1">
+                        <span className="text-[11px] sm:text-lg font-bold text-slate-800 dark:text-slate-100 sm:text-slate-100">
+                          {formatScore(student?.overallScore ?? student?.spr)} <span className="text-[9px] sm:text-xs font-semibold text-slate-500 sm:text-sky-200/60">pts</span>
                         </span>
                         <button
                           onClick={(e) => openReportModal(e, student)}
-                          className="p-0.5 text-slate-400 hover:text-rose-600 transition"
+                          className="p-0.5 text-slate-400 sm:text-sky-200/40 hover:text-rose-600 sm:hover:text-rose-400 transition"
                           title="Report discrepancy"
                         >
                           <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -1347,13 +1440,12 @@ export default function PublicHomePage() {
                 {/* Center Column: 1st Rank (Champion - Largest Box Size, Highest Elevation) */}
                 {(() => {
                   const student = top3[0];
-                  const rank = student?.rank ?? 1;
                   const isTied = student?.isTied || animatedEntries.filter((s) => s.spr === student?.spr).length > 1;
 
                   return (
                     <div
                       onClick={() => handleStudentClick(student?.studentId)}
-                      className="w-full cursor-pointer rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 border-2 border-amber-400 dark:border-amber-500/70 bg-gradient-to-b from-amber-50/95 via-white to-white dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 shadow-md sm:shadow-xl hover:shadow-2xl transition-all leaderboard-podium-card flex flex-col items-center justify-between text-center min-h-[210px] sm:min-h-[280px] -translate-y-2 sm:-translate-y-4 group animate-podium-1 animate-gold-glow"
+                      className="w-full cursor-pointer rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 border-2 border-amber-400 dark:border-amber-500/70 sm:border-amber-400/75 bg-gradient-to-b from-amber-50/95 via-white to-white dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 sm:from-amber-400/20 sm:via-[#0E294C]/92 sm:to-[#081A32]/95 sm:dark:from-amber-400/20 sm:dark:via-[#0E294C]/92 sm:dark:to-[#081A32]/95 sm:backdrop-blur-xl shadow-md sm:shadow-2xl sm:shadow-amber-500/20 hover:shadow-2xl sm:hover:shadow-amber-400/30 transition-all leaderboard-podium-card flex flex-col items-center justify-between text-center min-h-[210px] sm:min-h-[285px] -translate-y-2 sm:-translate-y-4 group animate-podium-1 sm:animate-none animate-gold-glow"
                     >
                       <div className="flex flex-col items-center mb-1">
                         <div className="relative">
@@ -1361,33 +1453,33 @@ export default function PublicHomePage() {
                             photoUrl={student?.photoUrl}
                             name={student?.studentName || student?.name || 'Student'}
                             size="xl"
-                            className="w-14 h-14 sm:w-22 sm:h-22 ring-3 sm:ring-4 ring-amber-300/70 dark:ring-amber-500/50 shadow-md shadow-amber-400/30"
+                            className="w-14 h-14 sm:w-22 sm:h-22 ring-3 sm:ring-4 ring-amber-300/70 dark:ring-amber-500/50 sm:ring-amber-300/80 shadow-md sm:shadow-lg shadow-amber-400/30 sm:shadow-amber-400/35"
                           />
-                          <span className="absolute -bottom-1 -right-1 text-xs sm:text-sm px-1.5 py-0.5 rounded-full font-black bg-amber-100 dark:bg-amber-950 shadow-2xs border border-amber-300 dark:border-amber-700">
+                          <span className="absolute -bottom-1 -right-1 text-xs sm:text-sm px-1.5 py-0.5 rounded-full font-black bg-amber-100 dark:bg-amber-950 sm:bg-amber-950/90 shadow-2xs sm:shadow-sm border border-amber-300 dark:border-amber-700 sm:border-amber-300/70">
                             🥇
                           </span>
                         </div>
-                        <div className="text-[9px] sm:text-xs font-black uppercase tracking-wider bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 px-2 sm:px-3 py-0.5 rounded-full shadow-2xs mt-1 sm:mt-1.5">
+                        <div className="text-[9px] sm:text-xs font-black uppercase tracking-wider bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 sm:bg-amber-400/20 sm:dark:bg-amber-400/20 sm:text-amber-200 sm:dark:text-amber-200 sm:border-amber-300/50 sm:dark:border-amber-300/50 px-2 sm:px-3 py-0.5 rounded-full shadow-2xs mt-1 sm:mt-1.5">
                           ★ {leaderboardTab === 'ACTIVE' ? '1st Active Champion' : '1st Champion'} {isTied ? '(Joint)' : ''} ★
                         </div>
                       </div>
 
                       <div className="w-full min-w-0 px-0.5">
-                        <h4 className="text-xs sm:text-base font-black text-slate-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-amber-400 leading-tight line-clamp-2">
+                        <h4 className="text-xs sm:text-base font-black text-slate-900 dark:text-white sm:text-white group-hover:text-amber-800 dark:group-hover:text-amber-400 sm:group-hover:text-amber-300 leading-tight line-clamp-2">
                           {student?.studentName || student?.name}
                         </h4>
-                        <div className="text-[9.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                        <div className="text-[9.5px] sm:text-xs text-slate-500 dark:text-slate-400 sm:text-amber-100/70 sm:dark:text-amber-100/70 font-medium mt-0.5">
                           Std {formatClassNumber(student?.className)}
                         </div>
                       </div>
 
-                      <div className="w-full pt-1.5 mt-1 border-t border-amber-100 dark:border-amber-950/60 flex items-center justify-center gap-1">
-                        <span className="text-xs sm:text-2xl font-black text-amber-800 dark:text-amber-300">
-                          {formatScore(student?.overallScore ?? student?.spr)} <span className="text-[9.5px] sm:text-xs font-semibold text-amber-700/80">pts</span>
+                      <div className="w-full pt-1.5 mt-1 border-t border-amber-100 dark:border-amber-950/60 sm:border-amber-300/20 sm:dark:border-amber-300/20 flex items-center justify-center gap-1">
+                        <span className="text-xs sm:text-2xl font-black text-amber-800 dark:text-amber-300 sm:text-amber-300">
+                          {formatScore(student?.overallScore ?? student?.spr)} <span className="text-[9.5px] sm:text-xs font-semibold text-amber-700/80 sm:text-amber-200/75">pts</span>
                         </span>
                         <button
                           onClick={(e) => openReportModal(e, student)}
-                          className="p-0.5 text-amber-600 hover:text-rose-600 transition"
+                          className="p-0.5 text-amber-600 sm:text-amber-300/50 hover:text-rose-600 sm:hover:text-rose-400 transition"
                           title="Report discrepancy"
                         >
                           <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -1400,13 +1492,12 @@ export default function PublicHomePage() {
                 {/* Right Column: 3rd Rank (Bronze - Smallest Box Size, Stepped Down Lowest) */}
                 {(() => {
                   const student = top3[2];
-                  const rank = student?.rank ?? 3;
                   const isTied = student?.isTied || animatedEntries.filter((s) => s.spr === student?.spr).length > 1;
 
                   return (
                     <div
                       onClick={() => handleStudentClick(student?.studentId)}
-                      className="w-full cursor-pointer rounded-2xl sm:rounded-3xl p-1.5 sm:p-3.5 border border-amber-300/80 dark:border-amber-900/60 bg-gradient-to-b from-amber-50/50 via-white to-white dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900 shadow-xs hover:shadow-md transition-all leaderboard-podium-card flex flex-col items-center justify-between text-center min-h-[160px] sm:min-h-[215px] group animate-podium-3 hover:-translate-y-1"
+                      className="w-full cursor-pointer rounded-2xl sm:rounded-3xl p-1.5 sm:p-3.5 border border-amber-300/80 dark:border-amber-900/60 sm:border-amber-500/35 bg-gradient-to-b from-amber-50/50 via-white to-white dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900 sm:from-amber-600/15 sm:via-[#0B2342]/90 sm:to-[#07182E]/95 sm:dark:from-amber-600/15 sm:dark:via-[#0B2342]/90 sm:dark:to-[#07182E]/95 sm:backdrop-blur-xl shadow-xs sm:shadow-xl sm:shadow-black/25 hover:shadow-md sm:hover:border-amber-400/55 transition-all leaderboard-podium-card flex flex-col items-center justify-between text-center min-h-[160px] sm:min-h-[220px] group animate-podium-3 sm:animate-none hover:-translate-y-1 sm:hover:-translate-y-1.5"
                     >
                       <div className="flex flex-col items-center mb-1">
                         <div className="relative">
@@ -1414,33 +1505,33 @@ export default function PublicHomePage() {
                             photoUrl={student?.photoUrl}
                             name={student?.studentName || student?.name || 'Student'}
                             size="md"
-                            className="w-9 h-9 sm:w-14 sm:h-14 ring-2 ring-amber-600/50 dark:ring-amber-800/60 shadow-xs"
+                            className="w-9 h-9 sm:w-14 sm:h-14 ring-2 ring-amber-600/50 dark:ring-amber-800/60 sm:ring-amber-500/60 shadow-xs sm:shadow-md"
                           />
-                          <span className="absolute -bottom-1 -right-1 text-[10px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded-full font-black bg-white dark:bg-slate-800 shadow-2xs border border-amber-200 dark:border-amber-800">
+                          <span className="absolute -bottom-1 -right-1 text-[10px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded-full font-black bg-white dark:bg-slate-800 sm:bg-[#0D2849] sm:dark:bg-[#0D2849] shadow-2xs sm:shadow-sm border border-amber-200 dark:border-amber-800 sm:border-amber-400/40">
                             🥉
                           </span>
                         </div>
-                        <div className="text-[7.5px] sm:text-[10px] font-black uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs border bg-amber-100/80 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800 mt-1 sm:mt-1.5">
+                        <div className="text-[7.5px] sm:text-[10px] font-black uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full shadow-2xs border bg-amber-100/80 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800 sm:bg-amber-500/15 sm:dark:bg-amber-500/15 sm:text-amber-200 sm:dark:text-amber-200 sm:border-amber-400/30 sm:dark:border-amber-400/30 mt-1 sm:mt-1.5">
                           ★ 3rd Rank {isTied ? '(Joint)' : ''} ★
                         </div>
                       </div>
 
                       <div className="w-full min-w-0 px-0.5">
-                        <h4 className="text-[10px] sm:text-xs font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 leading-tight line-clamp-2">
+                        <h4 className="text-[10px] sm:text-xs font-semibold text-slate-900 dark:text-white sm:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 sm:group-hover:text-amber-200 leading-tight line-clamp-2">
                           {student?.studentName || student?.name}
                         </h4>
-                        <div className="text-[8px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                        <div className="text-[8px] sm:text-[11px] text-slate-500 dark:text-slate-400 sm:text-sky-200/65 sm:dark:text-sky-200/65 font-medium mt-0.5">
                           Std {formatClassNumber(student?.className)}
                         </div>
                       </div>
 
-                      <div className="w-full pt-1.5 mt-1 border-t border-amber-100 dark:border-amber-950/60 flex items-center justify-center gap-1">
-                        <span className="text-[10px] sm:text-base font-bold text-amber-800 dark:text-amber-300">
-                          {formatScore(student?.overallScore ?? student?.spr)} <span className="text-[8.5px] sm:text-xs font-semibold text-slate-500">pts</span>
+                      <div className="w-full pt-1.5 mt-1 border-t border-amber-100 dark:border-amber-950/60 sm:border-white/10 sm:dark:border-white/10 flex items-center justify-center gap-1">
+                        <span className="text-[10px] sm:text-base font-bold text-amber-800 dark:text-amber-300 sm:text-amber-200">
+                          {formatScore(student?.overallScore ?? student?.spr)} <span className="text-[8.5px] sm:text-xs font-semibold text-slate-500 sm:text-sky-200/60">pts</span>
                         </span>
                         <button
                           onClick={(e) => openReportModal(e, student)}
-                          className="p-0.5 text-slate-400 hover:text-rose-600 transition"
+                          className="p-0.5 text-slate-400 sm:text-sky-200/40 hover:text-rose-600 sm:hover:text-rose-400 transition"
                           title="Report discrepancy"
                         >
                           <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -1456,8 +1547,8 @@ export default function PublicHomePage() {
                 const rank1Students = currentLeaderboardSource.filter((s) => s.rank === 1);
                 if (rank1Students.length <= 1) return null;
                 return (
-                  <div className="mt-4 p-3.5 bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-900/50 rounded-2xl max-w-4xl mx-auto text-center shadow-xs animate-fade-in">
-                    <div className="text-xs font-black text-amber-950 dark:text-amber-200 flex items-center justify-center space-x-1.5">
+                  <div className="mt-4 sm:mt-5 p-3.5 bg-amber-50/90 dark:bg-amber-950/30 sm:bg-amber-400/12 sm:dark:bg-amber-400/12 sm:backdrop-blur-xl border border-amber-200/90 dark:border-amber-900/50 sm:border-amber-300/30 sm:dark:border-amber-300/30 rounded-2xl max-w-4xl mx-auto text-center shadow-xs sm:shadow-lg animate-fade-in">
+                    <div className="text-xs font-black text-amber-950 dark:text-amber-200 sm:text-amber-200 flex items-center justify-center space-x-1.5">
                       <span>🏆</span>
                       <span>
                         {rank1Students.length} Students Jointly Share 1st Rank ({formatScore(rank1Students[0]?.spr ?? 0)}{' '}
@@ -1469,395 +1560,429 @@ export default function PublicHomePage() {
                         <button
                           key={st.studentId}
                           onClick={() => handleStudentClick(st.studentId)}
-                          className="inline-flex items-center space-x-1.5 px-3 py-1 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800/80 rounded-full text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-amber-100/80 dark:hover:bg-slate-800 shadow-2xs transition"
+                          className="inline-flex items-center space-x-1.5 px-3 py-1 bg-white dark:bg-slate-900 sm:bg-[#0B2342]/90 sm:dark:bg-[#0B2342]/90 border border-amber-300 dark:border-amber-800/80 sm:border-amber-300/40 sm:dark:border-amber-300/40 rounded-full text-xs font-bold text-slate-800 dark:text-slate-200 sm:text-white hover:bg-amber-100/80 dark:hover:bg-slate-800 sm:hover:bg-amber-400/20 shadow-2xs transition"
                         >
-                          <span className="w-2 h-2 rounded-full bg-amber-500" />
+                          <span className="w-2 h-2 rounded-full bg-amber-500 sm:bg-amber-400" />
                           <span>{st.studentName || st.name}</span>
-                          <span className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">Std {formatClassNumber(st.className)}</span>
+                          <span className="text-[10px] text-amber-800 dark:text-amber-300 sm:text-amber-200 font-semibold">Std {formatClassNumber(st.className)}</span>
                         </button>
                       ))}
                     </div>
                   </div>
                 );
               })()}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Overview Leaderboard Section (100% Mobile Responsive without Horizontal Dragging) */}
-      <section id="leaderboard-section" className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-4 animate-slide-up delay-250 print:hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-100 dark:bg-blue-950/80 text-blue-900 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {leaderboardTab === 'ACTIVE' ? '⚡ Active Window Standings' : 'Live Standings Overview'}
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-              {leaderboardTab === 'ACTIVE' ? 'Active Institutional Performers' : 'Top Institutional Performers'}
-            </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-              {leaderboardTab === 'ACTIVE'
-                ? `Students with active records in the ${
-                    activeSettings?.mode === 'DATE' && activeSettings.customDate
-                      ? `period since ${activeSettings.customDate}`
-                      : `last ${activeSettings?.days || 30} days`
-                  }.`
-                : 'Institution-wide overall SPR benchmarks.'}
-            </p>
-          </div>
-
-          {/* User Requested: Active Leaderboard Switcher & Admin Cutoff Config (Red-Box Area) */}
-          <div className="flex items-center justify-center sm:mx-auto">
-            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800/90 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setLeaderboardTab('OVERALL')}
-                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
-                  leaderboardTab === 'OVERALL'
-                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm border border-slate-200/70 dark:border-slate-700/60'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5" />
-                <span>All-Time</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLeaderboardTab('ACTIVE')}
-                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
-                  leaderboardTab === 'ACTIVE'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md shadow-amber-500/20'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400'
-                }`}
-              >
-                <Zap className={`w-3.5 h-3.5 ${leaderboardTab === 'ACTIVE' ? 'text-amber-200 fill-amber-200 animate-pulse' : 'text-amber-500'}`} />
-                <span>Active Leaderboard</span>
-                <span
-                  className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-black ${
-                    leaderboardTab === 'ACTIVE'
-                      ? 'bg-amber-700/70 text-white'
-                      : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                  }`}
-                >
-                  {activeSettings?.mode === 'DATE' && activeSettings.customDate
-                    ? activeSettings.customDate.slice(5)
-                    : `${activeSettings?.days || 30}d`}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <Link
-            href={leaderboardTab === 'ACTIVE' ? '/leaderboard?mode=active' : '/leaderboard'}
-            className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition group self-start sm:self-center"
-          >
-            <span>Full Standings Page</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        {/* Active Mode Quick Banner */}
-        {leaderboardTab === 'ACTIVE' && (
-          <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-3 text-xs animate-slide-down">
-            <div className="flex items-center space-x-2 text-amber-900 dark:text-amber-300">
-              <Zap className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-              <span>
-                <strong>Active Window Standings:</strong> Evaluated strictly from activities recorded in the{' '}
-                <span className="font-bold underline">
-                  {activeSettings?.mode === 'DATE' && activeSettings.customDate
-                    ? `period since ${activeSettings.customDate}`
-                    : `last ${activeSettings?.days || 30} days`}
-                </span>
-                {activeSettings?.cutoffDate && (
-                  <span className="text-amber-700 dark:text-amber-400 text-[11px] ml-1">
-                    (on or after {new Date(activeSettings.cutoffDate).toLocaleDateString()})
-                  </span>
-                )}
-              </span>
-            </div>
-          </div>
+            </section>
+          </ScrollReveal>
         )}
 
-        {/* Filter Toolbar (Search & Class Filter Only) */}
-        <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-2.5 relative z-30">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-            <input
-              type="text"
-              value={tableSearch}
-              onChange={(e) => setTableSearch(e.target.value)}
-              placeholder="Search by student name..."
-              className="w-full pl-8 pr-3 py-1.5 sm:py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:ring-2 focus:ring-blue-600 font-medium"
-            />
-          </div>
+        {/* Section 2 (After Zoom on PC / Immediately on Mobile): Overview Leaderboard Section */}
+        <ScrollReveal unlocked={heroCompleted} delay={60} direction="up">
+          <section id="leaderboard-section" className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-4 sm:space-y-5 relative z-10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div>
+                <span className="px-2.5 sm:px-3 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-100 dark:bg-blue-950/80 text-blue-900 dark:text-blue-300 border border-blue-200 dark:border-blue-800 sm:bg-sky-400/15 sm:dark:bg-sky-400/15 sm:text-sky-200 sm:dark:text-sky-200 sm:border-sky-300/30 sm:dark:border-sky-300/30">
+                  {leaderboardTab === 'ACTIVE' ? '⚡ Active Window Standings' : 'Live Standings Overview'}
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white sm:text-white tracking-tight mt-1 sm:mt-1.5">
+                  {leaderboardTab === 'ACTIVE' ? 'Active Institutional Performers' : 'Top Institutional Performers'}
+                </h3>
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 sm:text-sky-100/70 sm:dark:text-sky-100/70">
+                  {leaderboardTab === 'ACTIVE'
+                    ? `Students with active records in the ${
+                        activeSettings?.mode === 'DATE' && activeSettings.customDate
+                          ? `period since ${activeSettings.customDate}`
+                          : `last ${activeSettings?.days || 30} days`
+                      }.`
+                    : 'Institution-wide overall SPR benchmarks.'}
+                </p>
+              </div>
 
-          <div>
-            <CustomSelect
-              value={selectedClass}
-              onChange={(val) => setSelectedClass(val)}
-              placeholder="Filter by Class (All)"
-              options={[
-                { value: '', label: 'Filter by Class (All)' },
-                ...classes.map((c) => ({
-                  value: c.id,
-                  label: c.name,
-                })),
-              ]}
-            />
-          </div>
-        </div>
+              {/* Active Leaderboard Switcher */}
+              <div className="flex items-center justify-center sm:mx-auto">
+                <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800/90 sm:bg-[#081C36]/85 sm:dark:bg-[#081C36]/85 sm:backdrop-blur-xl rounded-2xl border border-slate-200/90 dark:border-slate-700/80 sm:border-sky-200/15 sm:dark:border-sky-200/15 shadow-xs sm:shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => setLeaderboardTab('OVERALL')}
+                    className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                      leaderboardTab === 'OVERALL'
+                        ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 border border-slate-200/70 dark:border-slate-700/60 sm:bg-sky-400/20 sm:dark:bg-sky-400/20 sm:text-white sm:dark:text-white shadow-sm sm:border-sky-300/35 sm:dark:border-sky-300/35'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white sm:text-sky-100/65 sm:hover:text-white'
+                    }`}
+                  >
+                    <Trophy className="w-3.5 h-3.5 sm:text-amber-300" />
+                    <span>All-Time</span>
+                  </button>
 
-        {/* Overview Leaderboard Table (No Horizontal Dragging on Mobile) */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden w-full">
-          <div className="w-full">
-            <table className="w-full table-fixed text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-850 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
-                <tr>
-                  <th className="py-2.5 sm:py-3.5 px-2 sm:px-4 w-9 sm:w-16 text-center">#</th>
-                  <th className="py-2.5 sm:py-3.5 px-2 sm:px-4">Student</th>
-                  <th className="py-2.5 sm:py-3.5 px-1 sm:px-4 w-10 sm:w-20 text-center">Class</th>
-                  <th className="py-2.5 sm:py-3.5 px-2 sm:px-4 w-24 sm:w-32 text-right">
-                    {leaderboardTab === 'ACTIVE' ? 'Active SPR' : 'SPR Points'}
-                  </th>
-                  <th className="py-2.5 sm:py-3.5 px-1 sm:px-3 w-8 sm:w-12 text-center" title="Report issue"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                {isLoadingCurrentLeaderboard ? (
-                  <tr>
-                    <td colSpan={5} className="py-10 text-center">
-                      <VideoLoader
-                        size="md"
-                        text={leaderboardTab === 'ACTIVE' ? 'Loading active standings...' : 'Loading live standings...'}
-                        subtext="SPR Evaluation Platform"
-                      />
-                    </td>
-                  </tr>
-                ) : displayedLeaderboard.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500 dark:text-slate-400">
-                      {leaderboardTab === 'ACTIVE'
-                        ? 'No active student records found for the selected period.'
-                        : 'No student records found matching the active filters.'}
-                    </td>
-                  </tr>
-                ) : (
-                  displayedLeaderboard.map((row, idx) => {
-                    const isTop1 = row.rank === 1;
-                    const isTop2 = row.rank === 2;
-                    const isTop3 = row.rank === 3;
-                    const studentDisplayName = row.studentName || row.name || 'Student';
-                    const studentSprScore = formatScore(row.overallScore ?? row.spr);
-                    const classNum = formatClassNumber(row.className);
-
-                    return (
-                      <tr
-                        key={row.studentId}
-                        onClick={() => handleStudentClick(row.studentId)}
-                        className={`hover:bg-blue-50/50 dark:hover:bg-slate-800/50 cursor-pointer transition-all duration-300 ease-out leaderboard-row-transition group ${
-                          isTop1 ? 'bg-amber-50/20 dark:bg-amber-950/10' : ''
-                        } ${(row as any)._isOvertaking ? 'bg-emerald-50/40 dark:bg-emerald-950/30' : ''}`}
-                        title="Click to view full student profile and score origin breakdown"
-                      >
-                        <td className="py-2 sm:py-3.5 px-1.5 sm:px-4 text-center">
-                          {isTop1 ? (
-                            <span className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400 text-amber-950 font-black text-[10px] sm:text-xs shadow-xs animate-gold-glow rank-badge-transition">
-                              1
-                            </span>
-                          ) : isTop2 ? (
-                            <span className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-[10px] sm:text-xs rank-badge-transition">
-                              2
-                            </span>
-                          ) : isTop3 ? (
-                            <span className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-200 dark:bg-amber-700/60 text-amber-900 dark:text-amber-200 font-bold text-[10px] sm:text-xs rank-badge-transition">
-                              3
-                            </span>
-                          ) : (
-                            <span className="text-slate-500 dark:text-slate-400 font-semibold text-[11px] sm:text-xs inline-block rank-badge-transition">{row.rank}</span>
-                          )}
-                        </td>
-
-                        <td className="py-2 sm:py-3.5 px-1.5 sm:px-4">
-                          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
-                            <StudentAvatar photoUrl={row.photoUrl} name={studentDisplayName} size="sm" className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
-                            <div className="min-w-0 flex flex-col">
-                              <span className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors text-[11px] sm:text-xs leading-tight line-clamp-2">
-                                {studentDisplayName}
-                              </span>
-                              {leaderboardTab === 'ACTIVE' && (
-                                <span className="text-[9px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1 mt-0.5">
-                                  <Zap className="w-2.5 h-2.5 fill-amber-500 text-amber-500 shrink-0" />
-                                  <span>{row.activeRecordsCount || row.recordsCount || 0} activities in window</span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Class column showing NUMBER ONLY (e.g., "8", "9", "10") */}
-                        <td className="py-2 sm:py-3.5 px-1 sm:px-4 text-center font-bold text-slate-800 dark:text-slate-200">
-                          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-[10px] sm:text-xs font-black">
-                            {classNum}
-                          </span>
-                        </td>
-
-                        <td className="py-2 sm:py-3.5 px-2 sm:px-4 text-right whitespace-nowrap">
-                          <div className={`inline-flex items-center space-x-1 sm:space-x-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg sm:rounded-xl font-mono text-xs font-black shadow-2xs border transition-all group-hover:scale-105 ${
-                            leaderboardTab === 'ACTIVE'
-                              ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800'
-                              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700'
-                          }`}>
-                            <span className={`score-odometer ${
-                              leaderboardTab === 'ACTIVE'
-                                ? 'text-amber-900 dark:text-amber-300 font-black'
-                                : isTop1 ? 'text-amber-800 dark:text-amber-300 font-black' : isTop2 ? 'text-slate-800 dark:text-slate-200 font-black' : isTop3 ? 'text-amber-900 dark:text-amber-300 font-black' : 'text-blue-900 dark:text-blue-300 font-extrabold'
-                            }`}>
-                              {studentSprScore}
-                            </span>
-                            <span className={`text-[8.5px] sm:text-[9.5px] font-black uppercase px-1 py-0.2 rounded ${
-                              leaderboardTab === 'ACTIVE'
-                                ? 'bg-amber-500 text-white'
-                                : isTop1 ? 'bg-amber-400 dark:bg-amber-500 text-amber-950' : isTop2 ? 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200' : isTop3 ? 'bg-amber-300 dark:bg-amber-600 text-amber-950' : 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300'
-                            }`}>
-                              {leaderboardTab === 'ACTIVE' ? 'ACT' : 'PTS'}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Report Icon Button */}
-                        <td className="py-2 sm:py-3.5 px-1 sm:px-3 text-center">
-                          <button
-                            onClick={(e) => openReportModal(e, row)}
-                            className="p-1 text-slate-300 dark:text-slate-600 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition"
-                            title="Report inaccuracy to administration"
-                          >
-                            <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* View Full Leaderboard (Opens full leaderboard in SAME tab) */}
-          <div className="p-3 bg-slate-50/90 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 text-center">
-            <Link
-              href={leaderboardTab === 'ACTIVE' ? '/leaderboard?mode=active' : '/leaderboard'}
-              className="inline-flex items-center justify-center space-x-2 px-5 py-2 sm:px-6 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition-all duration-200 hover:scale-105 active:scale-95 btn-interactive w-full sm:w-auto"
-            >
-              <span>
-                {leaderboardTab === 'ACTIVE'
-                  ? `View Full Active Standings (${activeLeaderboardData.length} Students)`
-                  : `View Full Leaderboard (${leaderboard.length} Students)`}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Latest News & Official Announcements Section (Top 3 on Home) */}
-      <section id="updates-section" className="py-8 sm:py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-6 print:hidden">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 flex items-center space-x-1.5 w-fit">
-              <Megaphone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Broadcasts & Circulars</span>
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-              Latest Updates & Announcements
-            </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-              Official bulletins, literary festival circulars, and assessment updates from Madin Excellence.
-            </p>
-          </div>
-
-          <Link
-            href="/updates"
-            className="inline-flex items-center space-x-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-3.5 py-2 rounded-xl transition border border-amber-200 dark:border-amber-800 shadow-2xs btn-interactive w-fit"
-          >
-            <span>More Updates ({newsUpdates.length > 0 ? 'All' : '0'})</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {newsUpdates.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {newsUpdates.map((item, idx) => (
-              <div
-                key={item.id}
-                onClick={() => setSelectedNews(item)}
-                className={`group cursor-pointer bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/80 p-3 sm:p-5 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-3 relative overflow-hidden ${idx > 0 ? "hidden sm:flex" : "flex"}`}
-              >
-                <div className="space-y-2.5">
-                  {item.imageUrl ? (
-                    <div className="relative w-full h-40 sm:h-48 rounded-xl sm:rounded-2xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200 dark:border-slate-700">
-                      <Image
-                        src={item.imageUrl}
-                        alt={item.title}
-                        fill
-                        className="object-cover group-hover:scale-105 transition duration-500"
-                        unoptimized
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-amber-200 dark:border-amber-800">
-                      <Megaphone className="w-6 h-6" />
-                    </div>
-                  )}
-
-                  <div className="flex items-center space-x-1.5 text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 font-medium">
-                    <Calendar className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>
-                      {new Date(item.publishedAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                  <button
+                    type="button"
+                    onClick={() => setLeaderboardTab('ACTIVE')}
+                    className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                      leaderboardTab === 'ACTIVE'
+                        ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white sm:from-amber-400 sm:to-amber-500 sm:text-slate-950 shadow-md shadow-amber-500/20 sm:shadow-amber-500/25'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 sm:text-sky-100/65 sm:hover:text-amber-300'
+                    }`}
+                  >
+                    <Zap className={`w-3.5 h-3.5 ${leaderboardTab === 'ACTIVE' ? 'text-amber-200 fill-amber-200 sm:text-slate-950 sm:fill-slate-950 animate-pulse' : 'text-amber-500 sm:text-amber-400'}`} />
+                    <span>Active Leaderboard</span>
+                    <span
+                      className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-black ${
+                        leaderboardTab === 'ACTIVE'
+                          ? 'bg-amber-700/70 text-white sm:bg-slate-950/20 sm:text-slate-950'
+                          : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 sm:bg-amber-400/15 sm:dark:bg-amber-400/15 sm:text-amber-200 sm:dark:text-amber-200 sm:border-amber-300/30 sm:dark:border-amber-300/30'
+                      }`}
+                    >
+                      {activeSettings?.mode === 'DATE' && activeSettings.customDate
+                        ? activeSettings.customDate.slice(5)
+                        : `${activeSettings?.days || 30}d`}
                     </span>
-                  </div>
-
-                  <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400 transition leading-snug">
-                    {item.title}
-                  </h4>
-
-                  {item.subtitle && (
-                    <p className="text-xs sm:text-sm text-blue-700 dark:text-blue-400 font-semibold leading-relaxed">
-                      {item.subtitle}
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-400 group-hover:text-amber-800 dark:group-hover:text-amber-300">
-                  <span className="group-hover:underline">Read Full</span>
-                  <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 group-hover:bg-amber-100 dark:group-hover:bg-amber-900/60 flex items-center justify-center transition">
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
-                  </div>
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
-            No announcements posted at this time.
-          </div>
-        )}
 
-        {/* More Updates Button */}
-        <div className="text-center pt-2 pb-6">
-          <Link
-            href="/updates"
-            className="inline-flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md transition-all duration-200 hover:scale-105 active:scale-95 btn-interactive"
-          >
-            <span>View All News & Updates</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      </section>
+              <Link
+                href={leaderboardTab === 'ACTIVE' ? '/leaderboard?mode=active' : '/leaderboard'}
+                className="hidden sm:inline-flex items-center space-x-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 transition group self-start sm:self-center"
+              >
+                <span>Full Standings Page</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+
+            {/* Active Mode Quick Banner */}
+            {leaderboardTab === 'ACTIVE' && (
+              <div className="bg-amber-50/90 dark:bg-amber-950/40 sm:bg-amber-400/12 sm:dark:bg-amber-400/12 sm:backdrop-blur-md border border-amber-200 dark:border-amber-800/60 sm:border-amber-300/30 sm:dark:border-amber-300/30 rounded-2xl p-3 text-xs animate-slide-down">
+                <div className="flex items-center space-x-2 text-amber-900 dark:text-amber-300 sm:text-amber-100 sm:dark:text-amber-100">
+                  <Zap className="w-4 h-4 text-amber-500 fill-amber-500 sm:text-amber-400 sm:fill-amber-400 shrink-0" />
+                  <span>
+                    <strong>Active Window Standings:</strong> Evaluated strictly from activities recorded in the{' '}
+                    <span className="font-bold underline sm:text-amber-300">
+                      {activeSettings?.mode === 'DATE' && activeSettings.customDate
+                        ? `period since ${activeSettings.customDate}`
+                        : `last ${activeSettings?.days || 30} days`}
+                    </span>
+                    {activeSettings?.cutoffDate && (
+                      <span className="text-amber-700 dark:text-amber-400 sm:text-amber-200/80 text-[11px] ml-1">
+                        (on or after {new Date(activeSettings.cutoffDate).toLocaleDateString()})
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Filter Toolbar (Search & Class Filter Only) */}
+            <div className="bg-white dark:bg-slate-900 sm:bg-[#0A203B]/75 sm:dark:bg-[#0A203B]/75 sm:backdrop-blur-xl p-3 rounded-2xl border border-slate-200 dark:border-slate-800 sm:border-sky-200/15 sm:dark:border-sky-200/15 shadow-xs sm:shadow-lg grid grid-cols-1 sm:grid-cols-2 gap-2.5 relative z-30">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 sm:text-sky-200/60 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  value={tableSearch}
+                  onChange={(e) => setTableSearch(e.target.value)}
+                  placeholder="Search by student name..."
+                  className="w-full pl-8 pr-3 py-1.5 sm:py-2 bg-slate-50 dark:bg-slate-800/70 sm:bg-[#07182E]/90 sm:dark:bg-[#07182E]/90 border border-slate-200 dark:border-slate-700/80 sm:border-sky-200/15 sm:dark:border-sky-200/15 rounded-xl text-xs text-slate-900 dark:text-slate-100 sm:text-white placeholder-slate-400 dark:placeholder-slate-500 sm:placeholder-sky-200/45 outline-none focus:ring-2 focus:ring-blue-600 sm:focus:ring-amber-400/40 sm:focus:border-amber-400/70 font-medium"
+                />
+              </div>
+
+              {/* Mobile: previous light/dark select */}
+              <div className="sm:hidden">
+                <CustomSelect
+                  value={selectedClass}
+                  onChange={(val) => setSelectedClass(val)}
+                  placeholder="Filter by Class (All)"
+                  options={[
+                    { value: '', label: 'Filter by Class (All)' },
+                    ...classes.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                    })),
+                  ]}
+                />
+              </div>
+
+              {/* PC: twilight sapphire dark select */}
+              <div className="hidden sm:block dark">
+                <CustomSelect
+                  value={selectedClass}
+                  onChange={(val) => setSelectedClass(val)}
+                  placeholder="Filter by Class (All)"
+                  triggerClassName="!bg-[#07182E]/90 !border-sky-200/15 hover:!border-amber-300/40 !text-white"
+                  menuClassName="!bg-[#081D36] !border-sky-200/20"
+                  options={[
+                    { value: '', label: 'Filter by Class (All)' },
+                    ...classes.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                    })),
+                  ]}
+                />
+              </div>
+            </div>
+
+            {/* Overview Leaderboard Table (No Horizontal Dragging on Mobile) */}
+            <div className="bg-white dark:bg-slate-900 sm:bg-[#0A203B]/78 sm:dark:bg-[#0A203B]/78 sm:backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-slate-800 sm:border-sky-200/15 sm:dark:border-sky-200/15 shadow-xs sm:shadow-2xl sm:shadow-black/30 overflow-hidden w-full">
+              <div className="w-full">
+                <table className="w-full table-fixed text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 sm:bg-[#07192F]/90 sm:dark:bg-[#07192F]/90 border-b border-slate-200 dark:border-slate-800 sm:border-white/10 sm:dark:border-white/10 text-slate-500 dark:text-slate-400 sm:text-sky-200/70 sm:dark:text-sky-200/70 uppercase tracking-wider font-semibold">
+                    <tr>
+                      <th className="py-2.5 sm:py-3.5 px-2 sm:px-4 w-9 sm:w-16 text-center">#</th>
+                      <th className="py-2.5 sm:py-3.5 px-2 sm:px-4">Student</th>
+                      <th className="py-2.5 sm:py-3.5 px-1 sm:px-4 w-10 sm:w-20 text-center">Class</th>
+                      <th className="py-2.5 sm:py-3.5 px-2 sm:px-4 w-24 sm:w-32 text-right">
+                        {leaderboardTab === 'ACTIVE' ? 'Active SPR' : 'SPR Points'}
+                      </th>
+                      <th className="py-2.5 sm:py-3.5 px-1 sm:px-3 w-8 sm:w-12 text-center" title="Report issue"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 sm:divide-white/[0.08] sm:dark:divide-white/[0.08]">
+                    {isLoadingCurrentLeaderboard ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center">
+                          <div className="sm:hidden">
+                            <VideoLoader
+                              size="md"
+                              text={leaderboardTab === 'ACTIVE' ? 'Loading active standings...' : 'Loading live standings...'}
+                              subtext="SPR Evaluation Platform"
+                            />
+                          </div>
+                          <div className="hidden sm:block dark">
+                            <VideoLoader
+                              size="md"
+                              text={leaderboardTab === 'ACTIVE' ? 'Loading active standings...' : 'Loading live standings...'}
+                              subtext="SPR Evaluation Platform"
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ) : displayedLeaderboard.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-8 text-center text-slate-500 dark:text-slate-400 sm:text-sky-100/65">
+                          {leaderboardTab === 'ACTIVE'
+                            ? 'No active student records found for the selected period.'
+                            : 'No student records found matching the active filters.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      displayedLeaderboard.map((row) => {
+                        const isTop1 = row.rank === 1;
+                        const isTop2 = row.rank === 2;
+                        const isTop3 = row.rank === 3;
+                        const studentDisplayName = row.studentName || row.name || 'Student';
+                        const studentSprScore = formatScore(row.overallScore ?? row.spr);
+                        const classNum = formatClassNumber(row.className);
+
+                        return (
+                          <tr
+                            key={row.studentId}
+                            onClick={() => handleStudentClick(row.studentId)}
+                            className={`hover:bg-blue-50/50 dark:hover:bg-slate-800/50 sm:hover:bg-white/[0.06] sm:dark:hover:bg-white/[0.06] cursor-pointer transition-all duration-300 ease-out leaderboard-row-transition group ${
+                              isTop1 ? 'bg-amber-50/20 dark:bg-amber-950/10 sm:bg-amber-400/[0.08] sm:dark:bg-amber-400/[0.08]' : ''
+                            } ${(row as any)._isOvertaking ? 'bg-emerald-50/40 dark:bg-emerald-950/30 sm:bg-emerald-400/15' : ''}`}
+                            title="Click to view full student profile and score origin breakdown"
+                          >
+                            <td className="py-2 sm:py-3.5 px-1.5 sm:px-4 text-center">
+                              {isTop1 ? (
+                                <span className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400 text-amber-950 sm:text-slate-950 font-black text-[10px] sm:text-xs shadow-xs animate-gold-glow rank-badge-transition">
+                                  1
+                                </span>
+                              ) : isTop2 ? (
+                                <span className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-300 dark:bg-slate-700 sm:bg-slate-200/90 sm:dark:bg-slate-200/90 text-slate-800 dark:text-slate-200 sm:text-slate-900 sm:dark:text-slate-900 font-bold text-[10px] sm:text-xs rank-badge-transition">
+                                  2
+                                </span>
+                              ) : isTop3 ? (
+                                <span className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-200 dark:bg-amber-700/60 sm:bg-amber-600/80 sm:dark:bg-amber-600/80 text-amber-900 dark:text-amber-200 sm:text-amber-50 sm:dark:text-amber-50 font-bold text-[10px] sm:text-xs rank-badge-transition">
+                                  3
+                                </span>
+                              ) : (
+                                <span className="text-slate-500 dark:text-slate-400 sm:text-sky-100/60 sm:dark:text-sky-100/60 font-semibold text-[11px] sm:text-xs inline-block rank-badge-transition">{row.rank}</span>
+                              )}
+                            </td>
+
+                            <td className="py-2 sm:py-3.5 px-1.5 sm:px-4">
+                              <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+                                <StudentAvatar photoUrl={row.photoUrl} name={studentDisplayName} size="sm" className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
+                                <div className="min-w-0 flex flex-col">
+                                  <span className="font-bold text-slate-900 dark:text-slate-100 sm:text-white sm:dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 sm:group-hover:text-amber-300 transition-colors text-[11px] sm:text-xs leading-tight line-clamp-2">
+                                    {studentDisplayName}
+                                  </span>
+                                  {leaderboardTab === 'ACTIVE' && (
+                                    <span className="text-[9px] sm:text-[10px] text-amber-600 dark:text-amber-400 sm:text-amber-300 font-semibold flex items-center gap-1 mt-0.5">
+                                      <Zap className="w-2.5 h-2.5 fill-amber-500 text-amber-500 sm:fill-amber-400 sm:text-amber-400 shrink-0" />
+                                      <span>{row.activeRecordsCount || row.recordsCount || 0} activities in window</span>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Class column showing NUMBER ONLY (e.g., "8", "9", "10") */}
+                            <td className="py-2 sm:py-3.5 px-1 sm:px-4 text-center font-bold text-slate-800 dark:text-slate-200 sm:text-sky-100">
+                              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 sm:bg-white/10 sm:dark:bg-white/10 text-slate-800 dark:text-slate-200 sm:text-sky-100 sm:dark:text-sky-100 text-[10px] sm:text-xs font-black">
+                                {classNum}
+                              </span>
+                            </td>
+
+                            <td className="py-2 sm:py-3.5 px-2 sm:px-4 text-right whitespace-nowrap">
+                              <div className={`inline-flex items-center space-x-1 sm:space-x-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg sm:rounded-xl font-mono text-xs font-black shadow-2xs border transition-all group-hover:scale-105 ${
+                                leaderboardTab === 'ACTIVE'
+                                  ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 sm:bg-amber-400/15 sm:dark:bg-amber-400/15 sm:border-amber-300/35 sm:dark:border-amber-300/35'
+                                  : isTop1
+                                  ? 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 sm:bg-amber-400/15 sm:dark:bg-amber-400/15 sm:border-amber-300/40 sm:dark:border-amber-300/40'
+                                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 sm:bg-[#071A31]/90 sm:dark:bg-[#071A31]/90 sm:border-sky-200/15 sm:dark:border-sky-200/15'
+                              }`}>
+                                <span className={`score-odometer ${
+                                  leaderboardTab === 'ACTIVE'
+                                    ? 'text-amber-900 dark:text-amber-300 sm:text-amber-200 sm:dark:text-amber-200 font-black'
+                                    : isTop1 ? 'text-amber-800 dark:text-amber-300 sm:text-amber-300 font-black' : isTop2 ? 'text-slate-800 dark:text-slate-200 sm:text-slate-100 font-black' : isTop3 ? 'text-amber-900 dark:text-amber-300 sm:text-amber-200 font-black' : 'text-blue-900 dark:text-blue-300 sm:text-sky-200 sm:dark:text-sky-200 font-extrabold'
+                                }`}>
+                                  {studentSprScore}
+                                </span>
+                                <span className={`text-[8.5px] sm:text-[9.5px] font-black uppercase px-1 py-0.2 rounded ${
+                                  leaderboardTab === 'ACTIVE'
+                                    ? 'bg-amber-500 text-white sm:bg-amber-400 sm:text-slate-950'
+                                    : isTop1 ? 'bg-amber-400 dark:bg-amber-500 text-amber-950 sm:text-slate-950' : isTop2 ? 'bg-slate-300 dark:bg-slate-700 sm:bg-slate-200 sm:dark:bg-slate-200 text-slate-800 dark:text-slate-200 sm:text-slate-900 sm:dark:text-slate-900' : isTop3 ? 'bg-amber-300 dark:bg-amber-600 sm:bg-amber-500 text-amber-950 sm:text-slate-950' : 'bg-blue-100 dark:bg-blue-950 sm:bg-sky-400/20 sm:dark:bg-sky-400/20 text-blue-800 dark:text-blue-300 sm:text-sky-200 sm:dark:text-sky-200'
+                                }`}>
+                                  {leaderboardTab === 'ACTIVE' ? 'ACT' : 'PTS'}
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Report Icon Button */}
+                            <td className="py-2 sm:py-3.5 px-1 sm:px-3 text-center">
+                              <button
+                                onClick={(e) => openReportModal(e, row)}
+                                className="p-1 text-slate-300 dark:text-slate-600 sm:text-sky-200/35 hover:text-rose-600 dark:hover:text-rose-400 sm:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 sm:hover:bg-rose-500/15 rounded transition"
+                                title="Report inaccuracy to administration"
+                              >
+                                <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* View Full Leaderboard (Opens full leaderboard in SAME tab) */}
+              <div className="p-3 sm:p-3.5 bg-slate-50/90 dark:bg-slate-800/60 sm:bg-[#07192F]/85 sm:dark:bg-[#07192F]/85 border-t border-slate-200 dark:border-slate-800 sm:border-white/10 sm:dark:border-white/10 text-center">
+                <Link
+                  href={leaderboardTab === 'ACTIVE' ? '/leaderboard?mode=active' : '/leaderboard'}
+                  className="inline-flex items-center justify-center space-x-2 px-5 py-2 sm:px-7 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm:bg-gradient-to-r sm:from-amber-400 sm:to-amber-500 sm:hover:from-amber-300 sm:hover:to-amber-400 sm:text-slate-950 text-xs font-bold sm:font-black shadow-md sm:shadow-lg sm:shadow-amber-500/20 transition-all duration-200 hover:scale-105 active:scale-95 btn-interactive w-full sm:w-auto"
+                >
+                  <span>
+                    {leaderboardTab === 'ACTIVE'
+                      ? `View Full Active Standings (${activeLeaderboardData.length} Students)`
+                      : `View Full Leaderboard (${leaderboard.length} Students)`}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* Section 3 (After Zoom on PC / Immediately on Mobile): Latest News & Official Announcements Section */}
+        <ScrollReveal unlocked={heroCompleted} delay={60} direction="up">
+          <section id="updates-section" className="py-8 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-6 relative z-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <span className="px-2.5 sm:px-3 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 sm:bg-amber-400/15 sm:dark:bg-amber-400/15 sm:text-amber-200 sm:dark:text-amber-200 sm:border-amber-300/30 sm:dark:border-amber-300/30 flex items-center space-x-1.5 w-fit">
+                  <Megaphone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 sm:text-amber-300" />
+                  <span>Broadcasts & Circulars</span>
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white sm:text-white tracking-tight mt-1 sm:mt-1.5">
+                  Latest Updates & Announcements
+                </h3>
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 sm:text-sky-100/70 sm:dark:text-sky-100/70">
+                  Official bulletins, literary festival circulars, and assessment updates from Madin Excellence.
+                </p>
+              </div>
+
+              <Link
+                href="/updates"
+                className="inline-flex items-center space-x-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800 sm:text-amber-200 sm:hover:text-slate-950 sm:bg-amber-400/15 sm:hover:bg-amber-400 sm:border-amber-300/30 px-3.5 py-2 rounded-xl transition shadow-2xs btn-interactive w-fit"
+              >
+                <span>More Updates ({newsUpdates.length > 0 ? 'All' : '0'})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {newsUpdates.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {newsUpdates.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    onClick={() => setSelectedNews(item)}
+                    className={`group cursor-pointer bg-white dark:bg-slate-900 sm:bg-[#0A203B]/78 sm:dark:bg-[#0A203B]/78 sm:backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 sm:border-sky-200/15 sm:dark:border-sky-200/15 hover:border-amber-400 dark:hover:border-amber-500/80 sm:hover:border-amber-300/50 p-3 sm:p-5 shadow-xs sm:shadow-xl sm:shadow-black/25 hover:shadow-xl sm:hover:shadow-amber-500/10 transition-all duration-300 flex flex-col justify-between space-y-3 relative overflow-hidden ${idx > 0 ? 'hidden sm:flex' : 'flex'}`}
+                  >
+                    <div className="space-y-2.5">
+                      {item.imageUrl ? (
+                        <div className="relative w-full h-40 sm:h-48 rounded-xl sm:rounded-2xl bg-slate-100 dark:bg-slate-800 sm:bg-[#07182E] sm:dark:bg-[#07182E] overflow-hidden border border-slate-200 dark:border-slate-700 sm:border-white/10">
+                          <Image
+                            src={item.imageUrl}
+                            alt={item.title}
+                            fill
+                            className="object-cover group-hover:scale-105 transition duration-500"
+                            unoptimized
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 sm:bg-amber-400/15 sm:text-amber-300 sm:border-amber-300/30 flex items-center justify-center">
+                          <Megaphone className="w-6 h-6" />
+                        </div>
+                      )}
+
+                      <div className="flex items-center space-x-1.5 text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 sm:text-sky-200/60 font-medium">
+                        <Calendar className="w-3 h-3 text-amber-600 dark:text-amber-400 sm:text-amber-300 shrink-0" />
+                        <span>
+                          {new Date(item.publishedAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+
+                      <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white sm:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400 sm:group-hover:text-amber-300 transition leading-snug">
+                        {item.title}
+                      </h4>
+
+                      {item.subtitle && (
+                        <p className="text-xs sm:text-sm text-blue-700 dark:text-blue-400 sm:text-sky-300 font-semibold leading-relaxed">
+                          {item.subtitle}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 sm:border-white/10 flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-400 sm:text-amber-300 group-hover:text-amber-800 dark:group-hover:text-amber-300 sm:group-hover:text-amber-200">
+                      <span className="group-hover:underline">Read Full</span>
+                      <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 group-hover:bg-amber-100 dark:group-hover:bg-amber-900/60 sm:bg-amber-400/15 sm:group-hover:bg-amber-400/25 flex items-center justify-center transition">
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-6 bg-white dark:bg-slate-900 sm:bg-[#0A203B]/75 sm:backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-slate-800 sm:border-sky-200/15 text-center text-xs text-slate-400 sm:text-sky-200/60">
+                No announcements posted at this time.
+              </div>
+            )}
+
+            {/* More Updates Button */}
+            <div className="text-center pt-2 pb-6">
+              <Link
+                href="/updates"
+                className="inline-flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 sm:bg-sky-500/20 sm:hover:bg-sky-500/30 sm:border sm:border-sky-300/35 text-white text-xs font-bold shadow-md sm:shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 btn-interactive"
+              >
+                <span>View All News & Updates</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </section>
+        </ScrollReveal>
+      </div>
 
       {/* Individual Student Status Dossier Modal */}
       {selectedStudentId && (

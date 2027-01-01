@@ -1,7 +1,57 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, Sparkles, X, ArrowUpCircle, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { RefreshCw } from 'lucide-react';
+
+function playBounceNotificationSound(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return false;
+
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      // Browser blocked autoplay before user interaction
+      ctx.close().catch(() => {});
+      return false;
+    }
+
+    const now = ctx.currentTime;
+
+    // Two gentle bouncy chime notes simulating a subtle notification bounce
+    const notes = [
+      { start: 0, freqStart: 520, freqEnd: 780, duration: 0.14, gain: 0.12 },
+      { start: 0.16, freqStart: 660, freqEnd: 990, duration: 0.18, gain: 0.08 },
+      { start: 0.36, freqStart: 880, freqEnd: 1040, duration: 0.14, gain: 0.045 },
+    ];
+
+    notes.forEach(({ start, freqStart, freqEnd, duration, gain }) => {
+      const osc = ctx.createOscillator();
+      const vol = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freqStart, now + start);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + start + duration * 0.55);
+      osc.frequency.exponentialRampToValueAtTime(freqStart * 1.15, now + start + duration);
+
+      vol.gain.setValueAtTime(0.0001, now + start);
+      vol.gain.linearRampToValueAtTime(gain, now + start + 0.02);
+      vol.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+
+      osc.connect(vol);
+      vol.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + duration + 0.02);
+    });
+
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 900);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export default function AppUpdateNotification() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
@@ -10,8 +60,8 @@ export default function AppUpdateNotification() {
     version?: string;
     buildId?: string;
   } | null>(null);
-  const [dismissed, setDismissed] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const soundPlayedRef = useRef(false);
 
   // Check for app updates via API and ServiceWorker
   const checkForUpdates = useCallback(async () => {
@@ -95,7 +145,37 @@ export default function AppUpdateNotification() {
     };
   }, [checkForUpdates]);
 
+  // Play bouncing notification sound when update dot appears (with gesture unlock fallback)
+  useEffect(() => {
+    if (!updateAvailable || soundPlayedRef.current) return;
+
+    const played = playBounceNotificationSound();
+    if (played) {
+      soundPlayedRef.current = true;
+      return;
+    }
+
+    const handleFirstGesture = () => {
+      if (!soundPlayedRef.current) {
+        if (playBounceNotificationSound()) {
+          soundPlayedRef.current = true;
+        }
+      }
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+  }, [updateAvailable]);
+
   const handleUpdateNow = async () => {
+    if (isUpdating) return;
     setIsUpdating(true);
 
     try {
@@ -112,7 +192,7 @@ export default function AppUpdateNotification() {
         } catch {}
       }
 
-      // 3. Mark the new build version in localStorage so the notification stops
+      // 3. Mark the new build version in localStorage so the dot clears
       if (latestVersionInfo?.buildId) {
         localStorage.setItem('spr_app_version_build', latestVersionInfo.buildId);
       }
@@ -120,92 +200,31 @@ export default function AppUpdateNotification() {
       // 4. Reload the application
       setTimeout(() => {
         window.location.reload();
-      }, 500);
+      }, 350);
     } catch {
       window.location.reload();
     }
   };
 
-  if (!updateAvailable || dismissed) {
+  if (!updateAvailable) {
     return null;
   }
 
   return (
-    <aside
-      aria-label="App update notification"
-      className="fixed top-3 inset-x-3 sm:top-5 sm:inset-x-auto sm:right-5 z-50 max-w-md mx-auto sm:mx-0 animate-in fade-in slide-in-from-top-4 duration-300 pointer-events-auto"
+    <button
+      type="button"
+      onClick={handleUpdateNow}
+      disabled={isUpdating}
+      aria-label="Update available — click to refresh"
+      title={latestVersionInfo?.version ? `Update ready (v${latestVersionInfo.version}) — click to refresh` : 'Update ready — click to refresh'}
+      className="fixed top-3 left-1/2 -translate-x-1/2 z-[1000] p-2 flex items-center justify-center cursor-pointer focus:outline-none group"
     >
-      <div className="bg-slate-900/95 backdrop-blur-md border border-amber-400/40 text-white rounded-2xl shadow-2xl p-4 sm:p-4.5 overflow-hidden relative group">
-        {/* Glow accent */}
-        <div className="absolute -right-8 -top-8 w-24 h-24 bg-amber-500/20 rounded-full blur-xl pointer-events-none" />
-        <div className="absolute -left-8 -bottom-8 w-24 h-24 bg-blue-500/20 rounded-full blur-xl pointer-events-none" />
-
-        <div className="flex items-start gap-3.5 relative z-10">
-          {/* Icon Badge */}
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/20">
-            <Sparkles className="w-5 h-5 animate-spin-slow" />
-          </div>
-
-          <div className="flex-1 min-w-0 pr-6">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                Update Ready
-              </span>
-              {latestVersionInfo?.version && (
-                <span className="text-[11px] text-slate-400 font-mono">v{latestVersionInfo.version}</span>
-              )}
-            </div>
-
-            <h2 className="text-sm font-bold text-white tracking-tight leading-snug">
-              New Features Ready
-            </h2>
-            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-              A newer version of SPR is ready with the latest performance and UI features.
-            </p>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2 mt-3.5">
-              <button
-                type="button"
-                onClick={handleUpdateNow}
-                disabled={isUpdating}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75 cursor-pointer"
-              >
-                {isUpdating ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Loading new features...</span>
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Continue with new features...</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDismissed(true)}
-                disabled={isUpdating}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-medium text-xs transition-colors cursor-pointer"
-              >
-                Later
-              </button>
-            </div>
-          </div>
-
-          {/* Close button */}
-          <button
-            type="button"
-            onClick={() => setDismissed(true)}
-            aria-label="Dismiss update notification"
-            className="absolute top-0 right-0 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    </aside>
+      <span className="relative flex h-4 w-4 items-center justify-center animate-bounce">
+        <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-ping" />
+        <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 border-2 border-white shadow-[0_0_16px_rgba(245,158,11,0.9)] group-hover:scale-125 transition-transform items-center justify-center">
+          {isUpdating && <RefreshCw className="w-2.5 h-2.5 text-slate-950 animate-spin" />}
+        </span>
+      </span>
+    </button>
   );
 }

@@ -209,13 +209,11 @@ function AppIntroInner({
             className="w-full h-full relative flex items-center justify-center overflow-hidden bg-transparent"
             style={{
               backgroundColor: 'transparent',
-              maskImage: 'radial-gradient(ellipse at center, black 65%, black 85%, transparent 100%)',
-              WebkitMaskImage: 'radial-gradient(ellipse at center, black 65%, black 85%, transparent 100%)',
             }}
           >
             <video
               ref={videoRef}
-              src="/maaax.webm"
+              src="/logo_transparent_fade.webm"
               autoPlay
               muted
               loop
@@ -229,11 +227,10 @@ function AppIntroInner({
               controls={false}
               poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
               onPlaying={() => setIsVideoPlaying(true)}
-              className={`w-full h-full object-contain pointer-events-none mix-blend-multiply bg-transparent transition-opacity duration-300 ${
+              className={`w-full h-full object-contain pointer-events-none bg-transparent transition-opacity duration-300 ${
                 isVideoPlaying ? 'opacity-100' : 'opacity-0'
               }`}
               style={{
-                filter: 'contrast(1.22) brightness(1.06)',
                 backgroundColor: 'transparent',
               }}
             />

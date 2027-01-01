@@ -15,7 +15,7 @@ interface VideoLoaderProps {
 }
 
 export function VideoLoaderComponent({
-  src = '/maaax.webm',
+  src = '/logo_transparent_fade.webm',
   size = 'md',
   text,
   subtext,
@@ -148,15 +148,13 @@ export function VideoLoaderComponent({
 
   return (
     <div className={`flex flex-col items-center justify-center p-3 space-y-3 select-none ${className}`}>
-      {/* Seamless Video Container with Hardware Acceleration & Edge-Feather Masking */}
+      {/* Seamless Transparent Video Container */}
       <div
         className="relative flex items-center justify-center shrink-0 overflow-hidden bg-transparent transform-gpu will-change-transform"
         style={{
           width: pixelSize,
           height: pixelSize,
           backgroundColor: 'transparent',
-          maskImage: 'radial-gradient(ellipse at center, black 65%, black 85%, transparent 100%)',
-          WebkitMaskImage: 'radial-gradient(ellipse at center, black 65%, black 85%, transparent 100%)',
         }}
       >
         {/* Fallback emblem: Visible while video buffers to prevent black play button */}
@@ -190,11 +188,10 @@ export function VideoLoaderComponent({
           controls={false}
           poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
           onPlaying={() => setIsVideoPlaying(true)}
-          className={`w-full h-full object-contain pointer-events-none mix-blend-multiply bg-transparent transition-opacity duration-300 ${
+          className={`w-full h-full object-contain pointer-events-none bg-transparent transition-opacity duration-300 ${
             isVideoPlaying ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
-            filter: 'contrast(1.22) brightness(1.06)',
             backgroundColor: 'transparent',
           }}
         />
@@ -203,8 +200,8 @@ export function VideoLoaderComponent({
       {/* Informative Loading Text */}
       {text && (
         <div className="text-center space-y-0.5">
-          <div className="text-xs sm:text-sm font-black text-slate-800 tracking-tight">{text}</div>
-          {subtext && <div className="text-[10px] sm:text-xs text-slate-500 font-medium">{subtext}</div>}
+          <div className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 tracking-tight">{text}</div>
+          {subtext && <div className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">{subtext}</div>}
         </div>
       )}
 
@@ -214,7 +211,7 @@ export function VideoLoaderComponent({
           {/* Progress Bar Track */}
           <div className={`w-full bg-slate-200/90 dark:bg-slate-700 ${barHeight} rounded-full overflow-hidden relative shadow-inner`}>
             <div
-              className="h-full bg-slate-950 dark:bg-white rounded-full transition-all duration-100 ease-out"
+              className="h-full bg-slate-950 dark:bg-amber-400 rounded-full transition-all duration-100 ease-out"
               style={{
                 width: `${Math.min(Math.max(displayProgress, displayProgress > 0 ? 3 : 0), 100)}%`,
                 minWidth: displayProgress > 0 ? '4px' : '0px',
@@ -227,7 +224,7 @@ export function VideoLoaderComponent({
             <span className="text-[9px] sm:text-[10px] font-medium tracking-wider text-slate-400 uppercase">
               {displayProgress >= 100 ? 'Loaded' : 'Processing'}
             </span>
-            <span className="text-[9px] sm:text-[10px] font-bold text-slate-700 tabular-nums tracking-tight">
+            <span className="text-[9px] sm:text-[10px] font-bold text-slate-700 dark:text-slate-200 tabular-nums tracking-tight">
               {displayProgress}%
             </span>
           </div>
