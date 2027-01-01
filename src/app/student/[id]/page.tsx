@@ -287,7 +287,7 @@ export default function PublicStudentScorecardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 transition-colors duration-300">
         <VideoLoader
           size="xl"
           text="Loading Student Performance Dossier..."
@@ -300,13 +300,13 @@ export default function PublicStudentScorecardPage() {
 
   if (error || !profile) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-4 border border-slate-200 shadow-xl animate-zoom-up">
-          <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl font-bold">
+      <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 transition-colors duration-300">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-md w-full text-center space-y-4 border border-slate-200 dark:border-slate-800 shadow-xl animate-zoom-up">
+          <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto text-xl font-bold">
             !
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Student Record Not Found</h3>
-          <p className="text-xs text-slate-500">{error || 'The requested student record could not be located in the SPR database.'}</p>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Student Record Not Found</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{error || 'The requested student record could not be located in the SPR database.'}</p>
           <Link
             href="/"
             className="inline-block px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow hover:bg-blue-700 transition"
@@ -442,12 +442,12 @@ export default function PublicStudentScorecardPage() {
               <span>Share</span>
             </button>
 
-            {/* PRINT ICON ONLY BUTTON - Opens Advanced A4 Print Studio Modal */}
+            {/* PRINT ICON ONLY BUTTON - PC only (hidden on mobile) */}
             <button
               onClick={() => setPrintModalOpen(true)}
               title="Print Official Scorecard"
               aria-label="Print Official Scorecard"
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 min-h-touch min-w-touch text-white bg-blue-600 rounded-xl shadow-md hover:bg-blue-700 transition hover:scale-105 active:scale-95 btn-interactive cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 min-h-touch min-w-touch text-white bg-blue-600 rounded-xl shadow-md hover:bg-blue-700 transition hover:scale-105 active:scale-95 btn-interactive cursor-pointer"
             >
               <Printer className="w-4 h-4 text-amber-300" />
             </button>

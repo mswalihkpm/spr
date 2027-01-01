@@ -74,25 +74,25 @@ export function VideoLoaderComponent({
       if (typeof explicitProgress === 'number') {
         target = Math.min(Math.max(explicitProgress, 0), 100);
       } else {
-        // Continuous, realistic loading progress curve based on component active lifespan
-        if (elapsed < 300) {
-          const t = elapsed / 300;
-          target = Math.round(38 * (1 - Math.pow(1 - t, 2)));
-        } else if (elapsed < 1000) {
-          const t = (elapsed - 300) / 700;
-          target = Math.round(38 + 40 * (1 - Math.pow(1 - t, 1.8)));
-        } else if (elapsed < 2200) {
-          const t = (elapsed - 1000) / 1200;
-          target = Math.round(78 + 16 * (1 - Math.pow(1 - t, 1.5)));
+        // Fast, smooth 2-second loading progress curve (reaches 100% by 2000ms)
+        if (elapsed < 350) {
+          const t = elapsed / 350;
+          target = Math.round(45 * (1 - Math.pow(1 - t, 2)));
+        } else if (elapsed < 1050) {
+          const t = (elapsed - 350) / 700;
+          target = Math.round(45 + 37 * (1 - Math.pow(1 - t, 1.6)));
+        } else if (elapsed < 1700) {
+          const t = (elapsed - 1050) / 650;
+          target = Math.round(82 + 15 * (1 - Math.pow(1 - t, 1.4)));
         } else {
-          const t = Math.min((elapsed - 2200) / 3000, 1);
-          target = Math.round(94 + 4 * (1 - Math.pow(1 - t, 1.2)));
+          const t = Math.min((elapsed - 1700) / 300, 1);
+          target = Math.round(97 + 3 * t);
         }
       }
 
-      // Smooth interpolation
+      // Smooth responsive interpolation tuned for 2s completion
       const current = progressRef.current;
-      const speed = typeof explicitProgress === 'number' ? 0.15 : 0.08;
+      const speed = typeof explicitProgress === 'number' ? 0.25 : 0.22;
       const nextProgress = current + (target - current) * speed;
 
       if (Math.abs(nextProgress - current) > 0.04) {

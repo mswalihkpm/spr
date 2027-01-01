@@ -34,7 +34,7 @@ import StudentAvatar from '@/components/ui/StudentAvatar';
 import StudentReportModal from '@/components/modals/StudentReportModal';
 import VideoLoader from '@/components/ui/VideoLoader';
 import PublicFooter from '@/components/layout/PublicFooter';
-import MobileHeaderMenu from '@/components/layout/MobileHeaderMenu';
+import PublicHeader from '@/components/layout/PublicHeader';
 import { getAcademicMasterData } from '@/lib/academic-client';
 import CustomSelect from '@/components/ui/CustomSelect';
 import { useAppBootstrap } from '@/context/AppBootstrapContext';
@@ -1070,87 +1070,8 @@ function deriveCategoryLeaderboard(
       {/* Scroll-Driven Top Progress Bar */}
       <ScrollProgressBar showPercentage={false} />
 
-      {/* Top Header with Scroll-Driven Contraction, Low Opacity Blur & Clean Navigation */}
-      <header
-        className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-xs px-3 sm:px-6 lg:px-8 print:hidden transition-all duration-300 pt-[max(0.6rem,env(safe-area-inset-top))] ${
-          isScrolled
-            ? 'bg-white/95 dark:bg-slate-950/95 border-slate-300/80 dark:border-slate-800/80 py-2 sm:py-2.5 shadow-sm'
-            : 'bg-white/40 dark:bg-slate-950/45 border-white/30 dark:border-slate-800/40 py-2.5 sm:py-3'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
-            <Link href="/" className="flex items-center space-x-2.5 sm:space-x-3 group shrink-0">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
-                <OptimizedImage
-                  src="/logo.png"
-                  alt="Madin SPR"
-                  width={44}
-                  height={44}
-                  className="w-full h-full object-contain"
-                  priority
-                />
-              </div>
-              <div>
-                {/* Desktop Branding */}
-                <div className="hidden sm:block">
-                  <div className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                    Madin School of Excellence
-                  </div>
-                  <h1 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                    STUDENTS PERFORMANCE RATE (SPR)
-                  </h1>
-                </div>
-
-                {/* Clean Mobile Branding */}
-                <div className="sm:hidden flex flex-col">
-                  <div className="text-[11px] font-black tracking-tight text-slate-900 dark:text-white uppercase leading-none">
-                    EXCELLENCE
-                  </div>
-                  <div className="mt-0.5 inline-flex items-center px-1.5 py-0.2 rounded-full bg-blue-600 text-white shadow-2xs">
-                    <span className="text-[8.5px] font-black tracking-widest uppercase">SPR STANDINGS</span>
-                  </div>
-                </div>
-              </div>
-            </Link>
-
-            {/* Scroll-Driven Mini Active Context Ticker (fades in when hero banner scrolls past) */}
-            <div
-              className={`hidden md:flex items-center space-x-2 pl-3 border-l border-slate-200 dark:border-slate-800 transition-all duration-300 ${
-                isHeroPassed
-                  ? 'opacity-100 translate-x-0'
-                  : 'opacity-0 -translate-x-3 pointer-events-none'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900 transition shadow-2xs"
-                title="Click to scroll to top"
-              >
-                <span>{heroTheme.badge}</span>
-                <span className="text-slate-400 dark:text-slate-500">•</span>
-                <span className="truncate max-w-[160px]">{heroTheme.title}</span>
-                <ArrowUp className="w-3 h-3 ml-0.5 text-blue-500" />
-              </button>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {filteredEntries.length} Ranked
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 shrink-0">
-            <Link
-              href="/"
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 min-h-touch rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition btn-interactive"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Overview</span>
-            </Link>
-            <MobileHeaderMenu />
-          </div>
-        </div>
-      </header>
+      {/* Shared Homepage Header (Desktop & Mobile) */}
+      <PublicHeader />
 
       {/* Main Standings Container */}
       <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 flex-1 pb-safe-nav sm:pb-8 print:hidden">

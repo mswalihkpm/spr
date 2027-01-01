@@ -252,7 +252,7 @@ export default function StudentTasksPage() {
   const totalCashEarned = history.reduce((sum, h) => sum + (h.awardedAmount || 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans pb-[calc(max(env(safe-area-inset-bottom,0px),0.75rem)+5rem)] sm:pb-12">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-900 dark:text-slate-100 flex flex-col font-sans pb-[calc(max(env(safe-area-inset-bottom,0px),0.75rem)+5rem)] sm:pb-12 transition-colors duration-300">
       {/* Top Header Bar - Clean Light Theme */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3.5 sm:px-8 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-2xs">
         <div className="max-w-6xl mx-auto flex items-center justify-between">

@@ -24,6 +24,7 @@ export interface NewsShareData {
   title: string;
   date?: string | null;
   subtitle?: string | null;
+  body?: string | null;
   newsUrl: string;
 }
 
@@ -153,9 +154,13 @@ export function formatNewsShareText(data: NewsShareData): string {
     parts.push(`*Published:* ${data.date.trim()}`);
   }
 
+  if (data.body && data.body.trim()) {
+    const cleanBody = data.body.replace(/\s+/g, ' ').trim();
+    const snippet = cleanBody.length > 280 ? `${cleanBody.slice(0, 277).trim()}...` : cleanBody;
+    parts.push('', snippet);
+  }
+
   parts.push(
-    '',
-    '_Stay updated with the latest school announcements, activities and events._',
     '',
     '*Read Full Circular:*',
     data.newsUrl,

@@ -36,7 +36,7 @@ import VideoLoader from '@/components/ui/VideoLoader';
 import { getAcademicMasterData } from '@/lib/academic-client';
 import CustomSelect from '@/components/ui/CustomSelect';
 import PublicFooter from '@/components/layout/PublicFooter';
-import MobileHeaderMenu from '@/components/layout/MobileHeaderMenu';
+import PublicHeader from '@/components/layout/PublicHeader';
 import { getCategoryIcon, getCategoryColor, getCategoryLogo, getCategoryDualLogos, getCategoryModulePath } from '@/lib/category-utils';
 import { useAppBootstrap } from '@/context/AppBootstrapContext';
 import { fetchWithDedupe, invalidateClientCache } from '@/lib/client-cache';
@@ -209,50 +209,8 @@ export default function CategoriesPage() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white antialiased transition-colors duration-300">
-      {/* Top Universal Header */}
-      <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-950/70 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 shadow-xs print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95"
-              title="Return to Standings"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <Link href="/" className="flex items-center space-x-2.5 group">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white dark:bg-slate-900 p-0.5 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-800 shadow-xs">
-                <OptimizedImage
-                  src="/logo.png"
-                  alt="Madin School of Excellence"
-                  width={36}
-                  height={36}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div>
-                <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight leading-none uppercase">
-                  EXCELLENCE
-                </h1>
-                <div className="text-[10px] font-bold text-blue-600 dark:text-blue-400 tracking-wider uppercase mt-0.5">
-                  SPR Assessment Wings
-                </div>
-              </div>
-            </Link>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Link
-              href="/leaderboard"
-              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center space-x-1.5"
-            >
-              <Trophy className="w-3.5 h-3.5 text-amber-500" />
-              <span>Leaderboard</span>
-            </Link>
-            <MobileHeaderMenu />
-          </div>
-        </div>
-      </header>
+      {/* Shared Homepage Header (Desktop & Mobile) */}
+      <PublicHeader />
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">

@@ -38,6 +38,7 @@ export interface NewsShareData extends BaseShareData {
   newsId?: string | null;
   title: string;
   subtitle?: string | null;
+  body?: string | null;
   date?: string | null;
   category?: string | null;
   imageUrl?: string | null;
@@ -84,7 +85,43 @@ export interface SharePayload {
   text: string;
   url: string;
   imageUrl: string;
+  fallbackImageUrl?: string;
   filename: string;
+  isNewsImage?: boolean;
+}
+
+function resolveImageUrl(rawUrl: string | null | undefined, origin: string): string {
+  if (!rawUrl || !rawUrl.trim()) return `${origin}${OFFICIAL_BANNER_PATH}`;
+  const trimmed = rawUrl.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/')) return `${origin}${trimmed}`;
+  return `${origin}/${trimmed}`;
+}
+
+function inferImageFilename(url: string, fallbackName: string): string {
+  const clean = url.split('?')[0].toLowerCase();
+  if (clean.endsWith('.png')) return fallbackName.replace(/\.[^.]+$/, '.png');
+  if (clean.endsWith('.webp')) return fallbackName.replace(/\.[^.]+$/, '.webp');
+  return fallbackName;
+}
+
+async function fetchImageAsFile(url: string, filename: string, timeoutMs = 2500): Promise<File | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { cache: 'force-cache', signal: controller.signal });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) return null;
+    const mime = blob.type || 'image/jpeg';
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+    const safeName = filename.replace(/\.[^.]+$/, `.${ext}`);
+    return new File([blob], safeName, { type: mime });
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -131,9 +168,15 @@ export function generateSharePayload(params: ShareItemParams, origin?: string): 
   if (params.template === 'news') {
     const newsUrl = params.url || (params.newsId ? `${currentOrigin}/updates?id=${params.newsId}` : `${currentOrigin}/updates`);
     const title = params.title || 'Excellence Announcement';
+    const hasNewsImage = Boolean(params.imageUrl && params.imageUrl.trim());
+    const newsImageUrl = hasNewsImage ? resolveImageUrl(params.imageUrl, currentOrigin) : imageUrl;
+    const newsFilename = hasNewsImage
+      ? inferImageFilename(newsImageUrl, 'SPR-News-Update.jpg')
+      : filename;
     const text = formatNewsShareText({
       title,
       subtitle: params.subtitle,
+      body: params.body,
       date: params.date,
       newsUrl,
     });
@@ -143,8 +186,10 @@ export function generateSharePayload(params: ShareItemParams, origin?: string): 
       title: `${title} | Ma'din School of Excellence`,
       text,
       url: newsUrl,
-      imageUrl,
-      filename,
+      imageUrl: newsImageUrl,
+      fallbackImageUrl: hasNewsImage ? imageUrl : undefined,
+      filename: newsFilename,
+      isNewsImage: hasNewsImage,
     };
   }
 
@@ -238,39 +283,20 @@ export async function executeBrandedShare(
     }
   }
 
-  // Web Share API Support Check
+  // Web Share API Support Check (direct one-tap native share on mobile)
   if (typeof navigator !== 'undefined' && navigator.share) {
-    let fileToShare: File | null = null;
-
-    try {
-      // Fetch official base banner image blob
-      const res = await fetch(payload.imageUrl, { cache: 'force-cache' });
-      if (res.ok) {
-        const blob = await res.blob();
-        fileToShare = new File([blob], payload.filename, { type: 'image/jpeg' });
-      }
-    } catch (err) {
-      console.warn('Could not fetch banner image blob:', err);
+    // Fire-and-forget clipboard copy so it never slows down or expires user gesture activation
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(payload.text).catch(() => {});
     }
 
-    // Pre-copy text to clipboard so it's always ready in case user needs to paste (e.g. WhatsApp Web)
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(payload.text);
-      } catch {
-        // Non-blocking clipboard copy
-      }
+    // Fetch news image (or official banner) with a short timeout; fall back cleanly if unavailable
+    let fileToShare = await fetchImageAsFile(payload.imageUrl, payload.filename, 2500);
+    if (!fileToShare && payload.fallbackImageUrl) {
+      fileToShare = await fetchImageAsFile(payload.fallbackImageUrl, 'SPR-Official-Banner.jpg', 1800);
     }
 
-    // Try sharing with File (Level 2 Web Share)
-    // CRITICAL FIX: Do NOT pass `title` when sharing files!
-    // In Chromium Android (ShareHelper.java):
-    // If `title` is passed, Chromium adds `Intent.EXTRA_SUBJECT`.
-    // When WhatsApp receives BOTH `EXTRA_SUBJECT` and `EXTRA_STREAM` (the image),
-    // it splits them into TWO separate messages: 1 text bubble first, 1 image bubble second!
-    // By omitting `title`, Chromium only passes `EXTRA_STREAM` and `EXTRA_TEXT`.
-    // WhatsApp Android then maps `EXTRA_TEXT` directly into the image's Caption box ("Add a caption..."),
-    // producing a single unified message bubble with image on top and text below!
+    // Try sharing image file + caption together (omit `title` so WhatsApp Android keeps image & text in one bubble)
     if (fileToShare && navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
       try {
         await navigator.share({

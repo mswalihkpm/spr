@@ -31,6 +31,10 @@ export default function MosqueScrollHero({
   const lastProgressRef = useRef<number>(-1);
   const lastReachedRef = useRef<boolean>(false);
   const rafRef = useRef<number | null>(null);
+  const autoScrollRafRef = useRef<number | null>(null);
+  const isAutoScrollingRef = useRef<boolean>(false);
+  const lastAutoFinishRef = useRef<number>(0);
+  const lastScrollYRef = useRef<number>(0);
 
   const [progress, setProgress] = useState(0);
   const [firstFrameReady, setFirstFrameReady] = useState(false);
@@ -190,9 +194,16 @@ export default function MosqueScrollHero({
     };
   }, [isDesktop, drawFrame, resizeCanvas]);
 
-  // Bind scroll & resize listeners plus smooth rAF frame scrubbing loop (PC only)
+  // Bind scroll, wheel, resize listeners + fast auto-complete hero scroll (PC only)
   useEffect(() => {
     if (!isDesktop) return;
+
+    const getScrollableEnd = () => {
+      const container = containerRef.current;
+      if (!container) return 0;
+      return Math.max(container.offsetHeight - window.innerHeight, 1);
+    };
+
     const computeScrollProgress = () => {
       const container = containerRef.current;
       if (!container) return 0;
@@ -201,7 +212,64 @@ export default function MosqueScrollHero({
       return Math.max(0, Math.min(1, -rect.top / scrollable));
     };
 
+    const cancelAutoScroll = () => {
+      if (autoScrollRafRef.current) {
+        cancelAnimationFrame(autoScrollRafRef.current);
+        autoScrollRafRef.current = null;
+      }
+      isAutoScrollingRef.current = false;
+    };
+
+    const animateScrollTo = (targetY: number, durationMs = 620, unlockImmediately = false) => {
+      if (isAutoScrollingRef.current) return;
+      cancelAutoScroll();
+      isAutoScrollingRef.current = true;
+
+      if (unlockImmediately && !lastReachedRef.current) {
+        lastReachedRef.current = true;
+        onReachEnd?.(true);
+      }
+
+      const startY = window.scrollY;
+      const delta = targetY - startY;
+      if (Math.abs(delta) < 4) {
+        isAutoScrollingRef.current = false;
+        return;
+      }
+
+      const startTime = performance.now();
+      const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+      const step = (now: number) => {
+        const elapsed = now - startTime;
+        const ratio = Math.min(1, elapsed / durationMs);
+        const eased = easeOutCubic(ratio);
+        window.scrollTo({ top: Math.round(startY + delta * eased), behavior: 'instant' as ScrollBehavior });
+
+        if (ratio < 1) {
+          autoScrollRafRef.current = requestAnimationFrame(step);
+        } else {
+          autoScrollRafRef.current = null;
+          isAutoScrollingRef.current = false;
+          lastAutoFinishRef.current = performance.now();
+          lastScrollYRef.current = window.scrollY;
+        }
+      };
+
+      autoScrollRafRef.current = requestAnimationFrame(step);
+    };
+
+    const triggerSnapDown = () => {
+      const endY = getScrollableEnd();
+      if (endY > 0) animateScrollTo(endY, 620, true);
+    };
+
     const handleScroll = () => {
+      const currentY = window.scrollY;
+      const prevY = lastScrollYRef.current;
+      const scrollingDown = currentY > prevY + 2;
+      lastScrollYRef.current = currentY;
+
       const p = computeScrollProgress();
       targetFrameRef.current = p * (TOTAL_FRAMES - 1);
 
@@ -211,10 +279,50 @@ export default function MosqueScrollHero({
         onProgressChange?.(p);
       }
 
-      const reached = p >= 0.92 ? true : p < 0.72 ? false : lastReachedRef.current;
+      const reached = p >= 0.85 ? true : p < 0.65 ? false : lastReachedRef.current;
       if (reached !== lastReachedRef.current) {
         lastReachedRef.current = reached;
         onReachEnd?.(reached);
+      }
+
+      // If user starts scrolling down inside the hero runway (e.g. scrollbar drag or keyboard), auto-complete cleanly
+      const cooldownOk = performance.now() - lastAutoFinishRef.current > 450;
+      if (scrollingDown && !isAutoScrollingRef.current && cooldownOk && p > 0.01 && p < 0.96) {
+        triggerSnapDown();
+      }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      // Allow normal scrolling inside hero overlays (e.g. search results dropdown)
+      if ((e.target as HTMLElement | null)?.closest('.overflow-y-auto')) return;
+
+      const cooldownOk = performance.now() - lastAutoFinishRef.current > 450;
+      if (isAutoScrollingRef.current) {
+        e.preventDefault();
+        return;
+      }
+
+      const endY = getScrollableEnd();
+      const y = window.scrollY;
+
+      // One tiny downward scroll anywhere on the opening frame immediately plays all 55 frames & lands on leaderboards
+      if (e.deltaY > 0 && y < endY - 8 && cooldownOk) {
+        e.preventDefault();
+        triggerSnapDown();
+      } else if (e.deltaY < 0 && y > 8 && y <= endY + 24 && cooldownOk) {
+        // Scrolling back up from right inside/edge of hero returns smoothly to Frame 001
+        e.preventDefault();
+        animateScrollTo(0, 560, false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const endY = getScrollableEnd();
+      if ((e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') && window.scrollY < endY - 8) {
+        e.preventDefault();
+        triggerSnapDown();
       }
     };
 
@@ -224,8 +332,8 @@ export default function MosqueScrollHero({
       const diff = target - current;
 
       if (Math.abs(diff) > 0.12) {
-        // Fast, responsive interpolation so frames scrub rapidly with minimal scroll
-        const next = current + diff * 0.38;
+        // Fast, responsive interpolation so frames scrub rapidly with the auto-complete scroll
+        const next = current + diff * 0.45;
         currentFrameRef.current = next;
         const rounded = Math.round(next);
         if (rounded !== lastDrawnFrameRef.current) {
@@ -239,15 +347,21 @@ export default function MosqueScrollHero({
       rafRef.current = requestAnimationFrame(tick);
     };
 
+    lastScrollYRef.current = window.scrollY;
     resizeCanvas();
     handleScroll();
     rafRef.current = requestAnimationFrame(tick);
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', resizeCanvas, { passive: true });
 
     return () => {
+      cancelAutoScroll();
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', resizeCanvas);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
@@ -344,17 +458,28 @@ export default function MosqueScrollHero({
           </div>
         )}
 
-        {/* Subtle bouncing down-arrow button on the very first frame (no scroll text) */}
+        {/* Subtle bouncing down-arrow button on the very first frame (click jumps smoothly straight to leaderboards) */}
         <div
-          className="absolute bottom-20 sm:bottom-6 inset-x-0 z-10 flex items-center justify-center pointer-events-none px-4"
+          className="absolute bottom-20 sm:bottom-6 inset-x-0 z-20 flex items-center justify-center pointer-events-none px-4"
           style={{
             opacity: hintOpacity,
             transform: `translateY(${(1 - hintOpacity) * 14}px)`,
           }}
         >
-          <div className="w-8 h-8 rounded-full border border-amber-300/60 bg-[#041427]/65 backdrop-blur-md flex items-center justify-center shadow-lg animate-bounce">
+          <button
+            type="button"
+            onClick={() => {
+              const container = containerRef.current;
+              if (!container) return;
+              const endY = Math.max(container.offsetHeight - window.innerHeight, 0);
+              onReachEnd?.(true);
+              window.scrollTo({ top: endY, behavior: 'smooth' });
+            }}
+            aria-label="Jump to leaderboard standings"
+            className="w-8 h-8 rounded-full border border-amber-300/60 bg-[#041427]/65 hover:bg-[#0B2A4E]/90 backdrop-blur-md flex items-center justify-center shadow-lg animate-bounce pointer-events-auto cursor-pointer transition"
+          >
             <ChevronDown className="w-4 h-4 text-amber-300" />
-          </div>
+          </button>
         </div>
 
         {/* Minimal golden scroll progress hairline along the bottom edge */}

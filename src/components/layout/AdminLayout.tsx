@@ -185,7 +185,7 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
     : allNavItems.filter((item) => !item.adminOnly || isAdmin || isSuperAdmin);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row text-slate-900 selection:bg-madin-900 selection:text-white">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#080e1e] flex flex-col md:flex-row text-slate-900 dark:text-slate-100 selection:bg-madin-900 selection:text-white transition-colors duration-300">
       {/* Global Search Modal */}
       <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} isAdmin={Boolean(user)} />
 
@@ -411,13 +411,13 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Desktop Top Header Bar */}
-        <header className="hidden md:flex sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 py-3 items-center justify-between shadow-subtle">
+        <header className="hidden md:flex sticky top-0 z-30 bg-white/90 dark:bg-[#091529]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 py-3 items-center justify-between shadow-subtle">
           <div className="flex items-center space-x-4">
             <div>
-              <h1 className="text-base font-bold text-slate-900 tracking-tight flex items-center space-x-2">
+              <h1 className="text-base font-bold text-slate-900 dark:text-white tracking-tight flex items-center space-x-2">
                 <span>Madin School of Excellence</span>
-                <span className="text-slate-300">/</span>
-                <span className="text-madin-700 font-semibold text-sm">
+                <span className="text-slate-300 dark:text-slate-600">/</span>
+                <span className="text-madin-700 dark:text-amber-300 font-semibold text-sm">
                   {navItems.find((n) => n.href === pathname)?.name || 'Performance Dashboard'}
                 </span>
               </h1>
@@ -440,16 +440,16 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
                 {quickActionOpen && (
                   <div
                     onMouseLeave={() => setQuickActionOpen(false)}
-                    className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 animate-fade-in"
+                    className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#0f1a2e] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 animate-fade-in"
                   >
                     <button
                       onClick={() => {
                         router.push('/students');
                         setQuickActionOpen(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-2.5"
+                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center space-x-2.5"
                     >
-                      <Users className="w-4 h-4 text-madin-700" />
+                      <Users className="w-4 h-4 text-madin-700 dark:text-sky-400" />
                       <span>+ Add New Student</span>
                     </button>
                     <button
@@ -457,9 +457,9 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
                         router.push('/students/bulk-import');
                         setQuickActionOpen(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-2.5"
+                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center space-x-2.5"
                     >
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                      <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span>Bulk Excel Import</span>
                     </button>
                     <button
@@ -467,9 +467,9 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
                         router.push('/academics/islamic');
                         setQuickActionOpen(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-2.5"
+                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center space-x-2.5"
                     >
-                      <BookOpen className="w-4 h-4 text-amber-600" />
+                      <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       <span>Enter Islamic Scores</span>
                     </button>
                     <button
@@ -477,9 +477,9 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
                         router.push('/academics/school');
                         setQuickActionOpen(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-2.5"
+                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center space-x-2.5"
                     >
-                      <GraduationCap className="w-4 h-4 text-blue-600" />
+                      <GraduationCap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       <span>Enter School Exam Scores</span>
                     </button>
                     <button
@@ -487,20 +487,20 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
                         router.push('/creative-hub');
                         setQuickActionOpen(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-2.5"
+                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center space-x-2.5"
                     >
-                      <Sparkles className="w-4 h-4 text-purple-600" />
+                      <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                       <span>Add Creative Work</span>
                     </button>
-                    <div className="border-t border-slate-100 my-1"></div>
+                    <div className="border-t border-slate-100 dark:border-slate-700 my-1"></div>
                     <button
                       onClick={() => {
                         router.push('/categories');
                         setQuickActionOpen(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-2.5"
+                      className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center space-x-2.5"
                     >
-                      <Layers className="w-4 h-4 text-slate-600" />
+                      <Layers className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                       <span>+ Create Custom Category</span>
                     </button>
                   </div>
@@ -524,16 +524,16 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
               href="/updates"
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-colors"
               title="Official News & Announcements"
             >
-              <Megaphone className="w-4 h-4 text-amber-600" />
+              <Megaphone className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </a>
 
             {/* Global Search Button */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-colors"
               title="Search (Ctrl+K)"
             >
               <Search className="w-4 h-4" />
@@ -542,24 +542,24 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
         </header>
 
         {/* Page Content Container */}
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 md:pb-8">
+        <main className="admin-dark-surface flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 md:pb-8">
           {children}
         </main>
       </div>
 
       {/* Specialized Admin Mobile Bottom Navigation Bar */}
       {isCreativeHubAdmin ? (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl flex items-center justify-around py-2 px-1">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#091529]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-2xl flex items-center justify-around py-2 px-1">
           <button
             onClick={() => router.push('/creative-hub')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname === '/creative-hub'
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname === '/creative-hub' ? 'bg-purple-50 text-purple-700' : ''}`}>
-              <Sparkles className="w-5 h-5 text-purple-600" />
+            <div className={`p-1 rounded-lg ${pathname === '/creative-hub' ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300' : ''}`}>
+              <Sparkles className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             </div>
             <span className="text-[10px] tracking-tight">Creative Hub</span>
           </button>
@@ -568,12 +568,12 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
             onClick={() => router.push('/leaderboard')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname === '/leaderboard'
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname === '/leaderboard' ? 'bg-madin-50 text-madin-900' : ''}`}>
-              <Award className="w-5 h-5 text-gold-600" />
+            <div className={`p-1 rounded-lg ${pathname === '/leaderboard' ? 'bg-madin-50 dark:bg-amber-950/40 text-madin-900 dark:text-amber-300' : ''}`}>
+              <Award className="w-5 h-5 text-gold-600 dark:text-amber-400" />
             </div>
             <span className="text-[10px] tracking-tight">Leaderboard</span>
           </button>
@@ -582,19 +582,19 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
             onClick={() => router.push('/auth/change-password')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname === '/auth/change-password'
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname === '/auth/change-password' ? 'bg-amber-50 text-amber-700' : ''}`}>
-              <Settings className="w-5 h-5 text-slate-600" />
+            <div className={`p-1 rounded-lg ${pathname === '/auth/change-password' ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300' : ''}`}>
+              <Settings className="w-5 h-5 text-slate-600 dark:text-slate-300" />
             </div>
             <span className="text-[10px] tracking-tight">Password</span>
           </button>
 
           <button
             onClick={() => setSidebarOpen(true)}
-            className="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 hover:text-madin-900 transition-all"
+            className="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 dark:text-slate-400 hover:text-madin-900 dark:hover:text-white transition-all"
           >
             <div className="p-1 rounded-lg">
               <Menu className="w-5 h-5" />
@@ -603,16 +603,16 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
           </button>
         </nav>
       ) : (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl flex items-center justify-around py-2 px-1">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#091529]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-2xl flex items-center justify-around py-2 px-1">
           <button
             onClick={() => router.push('/dashboard')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname === '/dashboard'
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname === '/dashboard' ? 'bg-madin-50 text-madin-900' : ''}`}>
+            <div className={`p-1 rounded-lg ${pathname === '/dashboard' ? 'bg-madin-50 dark:bg-slate-800 text-madin-900 dark:text-amber-300' : ''}`}>
               <LayoutDashboard className="w-5 h-5" />
             </div>
             <span className="text-[10px] tracking-tight">Dashboard</span>
@@ -622,11 +622,11 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
             onClick={() => router.push('/students')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname.startsWith('/students')
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname.startsWith('/students') ? 'bg-madin-50 text-madin-900' : ''}`}>
+            <div className={`p-1 rounded-lg ${pathname.startsWith('/students') ? 'bg-madin-50 dark:bg-slate-800 text-madin-900 dark:text-amber-300' : ''}`}>
               <Users className="w-5 h-5" />
             </div>
             <span className="text-[10px] tracking-tight">Students</span>
@@ -636,11 +636,11 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
             onClick={() => router.push('/academics/school')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname.startsWith('/academics')
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname.startsWith('/academics') ? 'bg-madin-50 text-madin-900' : ''}`}>
+            <div className={`p-1 rounded-lg ${pathname.startsWith('/academics') ? 'bg-madin-50 dark:bg-slate-800 text-madin-900 dark:text-amber-300' : ''}`}>
               <GraduationCap className="w-5 h-5" />
             </div>
             <span className="text-[10px] tracking-tight">Academics</span>
@@ -650,19 +650,19 @@ export default function AdminLayout({ children, user: initialUser }: AdminLayout
             onClick={() => router.push('/programs')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all ${
               pathname.startsWith('/programs')
-                ? 'text-madin-900 font-bold scale-105'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'text-madin-900 dark:text-amber-300 font-bold scale-105'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}
           >
-            <div className={`p-1 rounded-lg ${pathname.startsWith('/programs') ? 'bg-amber-50 text-amber-800' : ''}`}>
-              <Trophy className="w-5 h-5 text-amber-700" />
+            <div className={`p-1 rounded-lg ${pathname.startsWith('/programs') ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' : ''}`}>
+              <Trophy className="w-5 h-5 text-amber-700 dark:text-amber-400" />
             </div>
             <span className="text-[10px] tracking-tight">Programs</span>
           </button>
 
           <button
             onClick={() => setSidebarOpen(true)}
-            className="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 hover:text-madin-900 transition-all"
+            className="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 dark:text-slate-400 hover:text-madin-900 dark:hover:text-white transition-all"
           >
             <div className="p-1 rounded-lg">
               <Menu className="w-5 h-5" />

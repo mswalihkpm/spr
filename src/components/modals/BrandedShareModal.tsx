@@ -41,16 +41,17 @@ export default function BrandedShareModal({
 
     let cancelled = false;
     fetch(payload.imageUrl)
-      .then((res) => res.blob())
+      .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
-        if (!cancelled) {
-          const file = new File([blob], payload.filename || 'SPR-Official-Banner.jpg', {
-            type: 'image/jpeg',
-          });
+        if (!cancelled && blob && blob.type.startsWith('image/')) {
+          const mime = blob.type || 'image/jpeg';
+          const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+          const safeName = (payload.filename || 'SPR-Official-Banner.jpg').replace(/\.[^.]+$/, `.${ext}`);
+          const file = new File([blob], safeName, { type: mime });
           setBannerFile(file);
         }
       })
-      .catch((err) => console.warn('Could not pre-fetch banner for share:', err));
+      .catch((err) => console.warn('Could not pre-fetch share image:', err));
 
     return () => {
       cancelled = true;
@@ -128,8 +129,10 @@ export default function BrandedShareModal({
           const res = await fetch(payload.imageUrl);
           if (res.ok) {
             const blob = await res.blob();
-            fileToShare = new File([blob], payload.filename || 'SPR-Official-Banner.jpg', {
-              type: 'image/jpeg',
+            const mime = blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+            const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+            fileToShare = new File([blob], (payload.filename || 'SPR-Official-Banner.jpg').replace(/\.[^.]+$/, `.${ext}`), {
+              type: mime,
             });
           }
         } catch (e) {
@@ -179,8 +182,10 @@ export default function BrandedShareModal({
           const res = await fetch(payload.imageUrl);
           if (res.ok) {
             const blob = await res.blob();
-            fileToShare = new File([blob], payload.filename || 'SPR-Official-Banner.jpg', {
-              type: 'image/jpeg',
+            const mime = blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+            const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+            fileToShare = new File([blob], (payload.filename || 'SPR-Official-Banner.jpg').replace(/\.[^.]+$/, `.${ext}`), {
+              type: mime,
             });
           }
         } catch (e) {
@@ -236,7 +241,7 @@ export default function BrandedShareModal({
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
           <div className="flex items-center space-x-2.5">
             <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-blue-600 text-white">
-              OFFICIAL SPR BANNER &amp; MESSAGE
+              {payload.isNewsImage ? 'SHARE NEWS & IMAGE' : 'SHARE SPR'}
             </span>
           </div>
 
@@ -249,14 +254,14 @@ export default function BrandedShareModal({
           </button>
         </div>
 
-        {/* Modal Body - Fully Scrollable */}
+        {/* Modal Body */}
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
-          {/* Base Official Banner Image Preview (1024x500 aspect ratio) */}
-          <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 shadow-md aspect-[1024/500]">
+          {/* Share Image Preview (shows news image for news, official banner otherwise) */}
+          <div className={`relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 shadow-md ${payload.isNewsImage ? 'aspect-video' : 'aspect-[1024/500]'}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={payload.imageUrl}
-              alt="Ma'din School of Excellence - SPR Official Banner"
+              alt={payload.title}
               className={`w-full h-full object-cover transition-opacity duration-300 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
               }`}
@@ -264,8 +269,13 @@ export default function BrandedShareModal({
             />
           </div>
 
-          {/* Formatted Message Caption Preview */}
-          <div className="bg-emerald-50/60 dark:bg-slate-950/70 rounded-2xl p-3.5 border border-emerald-200/80 dark:border-slate-800">
+          {/* Mobile: Compact Title Only */}
+          <p className="sm:hidden text-xs font-bold text-slate-800 dark:text-slate-100 text-center line-clamp-2">
+            {payload.title}
+          </p>
+
+          {/* Desktop Only: Formatted Message Caption Preview */}
+          <div className="hidden sm:block bg-emerald-50/60 dark:bg-slate-950/70 rounded-2xl p-3.5 border border-emerald-200/80 dark:border-slate-800">
             <div className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 mb-1.5 flex items-center justify-between">
               <span>Official Connected Caption</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold lowercase">
@@ -278,15 +288,15 @@ export default function BrandedShareModal({
             <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-100/70 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 text-[11px] text-emerald-950 dark:text-emerald-200">
               <div className="font-bold flex items-center space-x-1.5 text-emerald-950 dark:text-emerald-100">
                 <span>⚡</span>
-                <span>Combined Banner Image + Caption Text:</span>
+                <span>{payload.isNewsImage ? 'News Image + Caption Together:' : 'Combined Banner Image + Caption Text:'}</span>
               </div>
               <p className="text-[10.5px] mt-0.5 text-emerald-900 dark:text-emerald-200 leading-normal">
-                Clicking share opens your device chooser with WhatsApp, Facebook, Email, and all media apps, sending the banner image and caption together.
+                Clicking share opens your device chooser with WhatsApp, Facebook, Email, and all media apps, sending the image and caption together.
               </p>
             </div>
           </div>
 
-          {/* Primary Action Button: Share to All Apps */}
+          {/* Primary One-Tap Share Button */}
           <div className="space-y-1.5 pt-1">
             <button
               onClick={handleNativeShare}
@@ -294,15 +304,12 @@ export default function BrandedShareModal({
               className="flex items-center justify-center space-x-2 w-full py-3 px-4 rounded-xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-md shadow-emerald-600/25 active:scale-95 cursor-pointer disabled:opacity-60"
             >
               <Share2 className="w-4 h-4" />
-              <span>{sharing ? 'Opening Media Chooser...' : 'Share Banner & Caption'}</span>
+              <span>{sharing ? 'Opening Share...' : payload.isNewsImage ? 'Share News & Image' : 'Share Now'}</span>
             </button>
-            <p className="text-[10px] text-center text-slate-500 dark:text-slate-400">
-              Opens system chooser with WhatsApp, Facebook, Email, and more.
-            </p>
           </div>
 
-          {/* Explicit Media Channels Selection */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          {/* Desktop Only: Explicit Media Channels Selection */}
+          <div className="hidden sm:block pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Direct Media Selection
             </span>
@@ -311,7 +318,7 @@ export default function BrandedShareModal({
                 type="button"
                 onClick={handleNativeShare}
                 className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center space-x-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 transition cursor-pointer"
-                title="Share to WhatsApp with banner image and caption"
+                title="Share to WhatsApp with image and caption"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>WhatsApp</span>
@@ -351,8 +358,8 @@ export default function BrandedShareModal({
             </div>
           </div>
 
-          {/* Action Row: Copy Text & Download Banner */}
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          {/* Desktop Only: Copy Text & Download Image */}
+          <div className="hidden sm:grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             <button
               onClick={handleCopyText}
               className={`flex items-center justify-center space-x-1.5 w-full py-2.5 px-3 rounded-xl font-bold text-xs transition border cursor-pointer ${
@@ -380,17 +387,17 @@ export default function BrandedShareModal({
               className="flex items-center justify-center space-x-1.5 w-full py-2.5 px-3 rounded-xl font-bold text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{downloading ? 'Downloading...' : 'Download Banner'}</span>
+              <span>{downloading ? 'Downloading...' : payload.isNewsImage ? 'Download Image' : 'Download Banner'}</span>
             </button>
           </div>
         </div>
 
-        {/* Modal Footer Info */}
-        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-100 dark:border-slate-800 shrink-0 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+        {/* Desktop Only: Modal Footer Info */}
+        <div className="hidden sm:flex px-5 py-3 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-100 dark:border-slate-800 shrink-0 items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
           <span>Ma&apos;din School of Excellence</span>
           <span className="flex items-center space-x-1">
             <Smartphone className="w-3 h-3 text-blue-500" />
-            <span>Official Banner Image</span>
+            <span>{payload.isNewsImage ? 'News Article Image' : 'Official Banner Image'}</span>
           </span>
         </div>
       </div>

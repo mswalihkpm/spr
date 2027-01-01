@@ -975,5 +975,76 @@ textarea {
   animation: tvFlipIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* ==========================================================================
+   Global Dark Mode Surface Polish for Admin Pages (.admin-dark-surface)
+   Ensures all admin tables, filter bars, cards, inputs, and loaders inside
+   AdminLayout render cleanly in dark mode without blinding white panels.
+   ========================================================================== */
+.dark .admin-dark-surface .bg-white {
+  background-color: #0f1a2e !important;
+}
+.dark .admin-dark-surface .bg-white\/95,
+.dark .admin-dark-surface .bg-white\/90,
+.dark .admin-dark-surface .bg-white\/80 {
+  background-color: rgba(15, 26, 46, 0.92) !important;
+}
+.dark .admin-dark-surface .bg-slate-50,
+.dark .admin-dark-surface .bg-slate-50\/80,
+.dark .admin-dark-surface .bg-slate-50\/90,
+.dark .admin-dark-surface .bg-slate-50\/60,
+.dark .admin-dark-surface .bg-slate-50\/50,
+.dark .admin-dark-surface .bg-\[\#f8fafc\] {
+  background-color: #13223b !important;
+}
+.dark .admin-dark-surface .bg-slate-100,
+.dark .admin-dark-surface .bg-slate-100\/80 {
+  background-color: #1a2d4d !important;
+}
+.dark .admin-dark-surface .hover\:bg-slate-50:hover,
+.dark .admin-dark-surface .hover\:bg-slate-50\/80:hover,
+.dark .admin-dark-surface .hover\:bg-slate-100:hover,
+.dark .admin-dark-surface .hover\:bg-blue-50\/50:hover {
+  background-color: rgba(30, 50, 82, 0.85) !important;
+}
+.dark .admin-dark-surface .border-slate-100,
+.dark .admin-dark-surface .border-slate-200,
+.dark .admin-dark-surface .border-slate-200\/80,
+.dark .admin-dark-surface .border-slate-200\/90,
+.dark .admin-dark-surface .border-slate-300 {
+  border-color: #1e3252 !important;
+}
+.dark .admin-dark-surface .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .admin-dark-surface .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e3252 !important;
+}
+.dark .admin-dark-surface .text-slate-900,
+.dark .admin-dark-surface .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+.dark .admin-dark-surface .text-slate-700,
+.dark .admin-dark-surface .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+.dark .admin-dark-surface .text-slate-500 {
+  color: #94a3b8 !important;
+}
+.dark .admin-dark-surface .text-madin-900,
+.dark .admin-dark-surface .text-madin-800,
+.dark .admin-dark-surface .text-madin-700 {
+  color: #93c5fd !important;
+}
+.dark .admin-dark-surface input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark .admin-dark-surface select,
+.dark .admin-dark-surface textarea {
+  background-color: #0b1628 !important;
+  color: #f1f5f9 !important;
+  border-color: #243b61 !important;
+}
+.dark .admin-dark-surface input::placeholder,
+.dark .admin-dark-surface textarea::placeholder {
+  color: #64748b !important;
+}
+
+
 
 

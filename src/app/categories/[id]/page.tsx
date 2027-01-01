@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import VideoLoader from '@/components/ui/VideoLoader';
 import PublicFooter from '@/components/layout/PublicFooter';
-import MobileHeaderMenu from '@/components/layout/MobileHeaderMenu';
+import PublicHeader from '@/components/layout/PublicHeader';
 import { getCategoryIcon, getCategoryColor, getCategoryLogo, getCategoryDualLogos } from '@/lib/category-utils';
 import { useAppBootstrap } from '@/context/AppBootstrapContext';
 import { fetchWithDedupe } from '@/lib/client-cache';
@@ -132,46 +132,9 @@ export default function PublicCategorySubcategoriesPage() {
   const dualLogos = category ? getCategoryDualLogos(category.code) : null;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white antialiased">
-      {/* Universal Public Top Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/categories"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 flex items-center space-x-1.5"
-              title="Return to Categories"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-xs font-bold hidden sm:inline">All Categories</span>
-            </Link>
-            <div className="flex items-center space-x-2.5">
-              <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-white shadow-xs ${theme.bg}`}>
-                <IconComponent className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div>
-                <h1 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight leading-none uppercase">
-                  {category?.name || 'Category Subcategories'}
-                </h1>
-                <div className="text-[10px] font-bold text-blue-600 tracking-wider uppercase mt-0.5">
-                  Subcategory Standings & Leaderboards
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Link
-              href={`/leaderboard?cat=${category?.id || categoryId}`}
-              className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-xs"
-            >
-              <Trophy className="w-3.5 h-3.5 text-amber-300" />
-              <span>Wing Leaderboard</span>
-            </Link>
-            <MobileHeaderMenu />
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white antialiased transition-colors duration-300">
+      {/* Shared Homepage Header (Desktop & Mobile) */}
+      <PublicHeader />
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
@@ -225,7 +188,7 @@ export default function PublicCategorySubcategoriesPage() {
         )}
 
         {/* Search & Counter Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#0A2342]/85 p-3.5 rounded-2xl border border-slate-200/80 dark:border-sky-300/20 shadow-xs">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
@@ -233,12 +196,12 @@ export default function PublicCategorySubcategoriesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search subcategories..."
-              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 transition"
+              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 dark:bg-[#07182E]/90 border border-slate-200 dark:border-sky-200/20 rounded-xl text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-sky-200/50 outline-none focus:ring-2 focus:ring-blue-600 transition"
             />
           </div>
 
           <div className="flex items-center space-x-2">
-            <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
+            <span className="text-xs font-bold text-slate-600 dark:text-sky-200 bg-slate-100 dark:bg-white/10 px-3 py-1.5 rounded-xl">
               {filteredSubcategories.length} Subcategories
             </span>
           </div>
@@ -250,10 +213,10 @@ export default function PublicCategorySubcategoriesPage() {
             <VideoLoader size="md" text="Loading Subcategories..." subtext="Accessing Assessment Wings" />
           </div>
         ) : filteredSubcategories.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-12 text-center text-slate-500 space-y-3">
-            <Layers className="w-10 h-10 text-slate-300 mx-auto" />
-            <div className="text-sm font-bold text-slate-700">No subcategories found</div>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+          <div className="bg-white dark:bg-[#0A2342]/85 rounded-3xl border border-dashed border-slate-200 dark:border-sky-300/20 p-12 text-center text-slate-500 dark:text-slate-300 space-y-3">
+            <Layers className="w-10 h-10 text-slate-300 dark:text-sky-300/50 mx-auto" />
+            <div className="text-sm font-bold text-slate-700 dark:text-white">No subcategories found</div>
+            <p className="text-xs text-slate-400 dark:text-slate-300 max-w-md mx-auto">
               No specialized subcategories are registered under this category yet. You can still view overall wing standings.
             </p>
             <Link

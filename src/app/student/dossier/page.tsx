@@ -198,10 +198,10 @@ export default function StudentDossierPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:space-x-3 w-full sm:w-auto shrink-0 print:hidden min-w-0">
+          <div className="flex items-center gap-2 sm:space-x-3 w-full sm:w-auto shrink-0 print:hidden min-w-0">
             <button
               onClick={handlePrint}
-              className="w-full sm:w-auto px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10.5px] sm:text-xs font-bold border border-white/20 transition flex items-center justify-center space-x-1 shadow-xs cursor-pointer truncate"
+              className="hidden sm:flex w-auto px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition items-center justify-center space-x-1 shadow-xs cursor-pointer truncate"
             >
               <Printer className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Print Scorecard</span>

@@ -80,6 +80,7 @@ export default function NewsDetailModal({ news, isOpen, onClose }: NewsDetailMod
         newsId: news.id,
         title: news.title,
         subtitle: news.subtitle,
+        body: news.body,
         date: formatDate(news.publishedAt),
         imageUrl: news.imageUrl,
       },
@@ -166,8 +167,8 @@ export default function NewsDetailModal({ news, isOpen, onClose }: NewsDetailMod
             </h2>
 
             {news.subtitle && (
-              <div className="p-3 rounded-2xl bg-blue-50/90 border border-blue-100">
-                <p className="text-xs sm:text-sm font-bold text-blue-800 leading-relaxed">
+              <div className="p-3 rounded-2xl bg-blue-50/90 dark:bg-sky-950/50 border border-blue-100 dark:border-sky-800/60">
+                <p className="text-xs sm:text-sm font-bold text-blue-800 dark:text-sky-200 leading-relaxed">
                   {news.subtitle}
                 </p>
               </div>
@@ -175,27 +176,27 @@ export default function NewsDetailModal({ news, isOpen, onClose }: NewsDetailMod
           </div>
 
           {/* Full News Body Text */}
-          <div className="border-t border-slate-100 pt-4">
-            <div className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line font-medium space-y-3">
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+            <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line font-medium space-y-3">
               {news.body}
             </div>
           </div>
 
           {/* Action Bar Footer */}
-          <div className="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={handleShare}
-              className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition hover:scale-105 active:scale-95"
+              className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md transition hover:scale-105 active:scale-95 cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">Link Copied!</span>
+                  <Check className="w-3.5 h-3.5 text-white" />
+                  <span>Link Copied!</span>
                 </>
               ) : (
                 <>
-                  <Share2 className="w-3.5 h-3.5 text-slate-600" />
-                  <span>Share Circular</span>
+                  <Share2 className="w-3.5 h-3.5 text-white" />
+                  <span>Share</span>
                 </>
               )}
             </button>
@@ -203,7 +204,7 @@ export default function NewsDetailModal({ news, isOpen, onClose }: NewsDetailMod
             <div className="flex items-center space-x-2">
               <button
                 onClick={onClose}
-                className="px-5 py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold shadow-md transition hover:scale-105 active:scale-95"
+                className="px-5 py-2.5 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-bold shadow-md transition hover:scale-105 active:scale-95 cursor-pointer"
               >
                 Close
               </button>

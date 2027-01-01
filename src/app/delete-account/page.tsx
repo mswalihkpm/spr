@@ -23,7 +23,7 @@ import {
   Info,
 } from 'lucide-react';
 import PublicFooter from '@/components/layout/PublicFooter';
-import MobileHeaderMenu from '@/components/layout/MobileHeaderMenu';
+import PublicHeader from '@/components/layout/PublicHeader';
 
 export default function DeleteAccountPage() {
   const [formData, setFormData] = useState({
@@ -114,45 +114,8 @@ export default function DeleteAccountPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col font-sans transition-colors duration-300">
-      {/* Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xs">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
-              title="Return to Public Home"
-              aria-label="Return to Public Home"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-madin-900 p-1 flex items-center justify-center shrink-0 border border-white/10 shadow-xs">
-                <OptimizedImage src="/logo.png" alt="SPR Logo" width={32} height={32} className="w-full h-full object-contain" />
-              </div>
-              <div>
-                <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                  Students Performance Rate (SPR)
-                </h1>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                  Account & Student Data Deletion Portal
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Link
-              href="/privacy-policy"
-              className="hidden sm:flex text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline items-center space-x-1"
-            >
-              <span>Privacy Notice</span>
-              <ExternalLink className="w-3 h-3" />
-            </Link>
-            <MobileHeaderMenu />
-          </div>
-        </div>
-      </header>
+      {/* Shared Homepage Header (Desktop & Mobile) */}
+      <PublicHeader />
 
       {/* Main Container */}
       <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 space-y-8">

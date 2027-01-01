@@ -33,7 +33,7 @@ import {
   Info,
 } from 'lucide-react';
 import PublicFooter from '@/components/layout/PublicFooter';
-import MobileHeaderMenu from '@/components/layout/MobileHeaderMenu';
+import PublicHeader from '@/components/layout/PublicHeader';
 import ScrollToTopHUD from '@/components/leaderboard/ScrollToTopHUD';
 import { PrintButton, CopyContactButton } from '@/components/privacy/PrivacyActions';
 
@@ -66,54 +66,8 @@ export default function PrivacyPolicyPage() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#080e1e] text-slate-800 dark:text-slate-200 font-sans transition-colors duration-300">
-      {/* ========================================================================= */}
-      {/* Sticky Top Header Navigation                                              */}
-      {/* ========================================================================= */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-subtle print:hidden">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
-              title="Return to Public Homepage"
-              aria-label="Return to Public Homepage"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-madin-900 p-1 flex items-center justify-center shrink-0 shadow-xs border border-white/10">
-                <OptimizedImage
-                  src="/logo.png"
-                  alt="Madin SPR Logo"
-                  width={32}
-                  height={32}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div>
-                <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                  Students Performance Rate (SPR)
-                </h1>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                  Institutional Privacy & Student Data Protection Notice
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <PrintButton />
-            <Link
-              href="/"
-              className="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl bg-madin-900 text-white text-xs font-bold shadow hover:bg-madin-950 transition-colors"
-            >
-              Leaderboard
-            </Link>
-            <MobileHeaderMenu />
-          </div>
-        </div>
-      </header>
+      {/* Shared Homepage Header (Desktop & Mobile) */}
+      <PublicHeader />
 
       {/* ========================================================================= */}
       {/* Main Container                                                            */}

@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 import { useAppBootstrap } from '@/context/AppBootstrapContext';
 
 interface AppIntroProps {
-  minDuration?: number; // Minimum cinematic presentation time in ms (default: 1600ms)
-  maxDuration?: number; // Maximum fallback duration in ms before forcing completion (default: 2600ms)
+  minDuration?: number; // Minimum cinematic presentation time in ms (default: 1200ms)
+  maxDuration?: number; // Maximum fallback duration in ms before forcing completion (default: 2000ms)
   onComplete?: () => void;
 }
 
@@ -20,8 +20,8 @@ export default function AppIntro(props: AppIntroProps) {
 }
 
 function AppIntroInner({
-  minDuration = 1600,
-  maxDuration = 2600,
+  minDuration = 1200,
+  maxDuration = 2000,
   onComplete,
 }: AppIntroProps) {
   const { isBootstrapped, bootstrapProgress, displayConfig } = useAppBootstrap();
@@ -179,12 +179,9 @@ function AppIntroInner({
   return (
     <div
       id="spr-app-intro"
-      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-between bg-white select-none transition-all duration-500 ease-out ${
+      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-between bg-white dark:bg-[#080e1e] select-none transition-all duration-500 ease-out ${
         fadeOut ? 'opacity-0 pointer-events-none scale-[1.01]' : 'opacity-100'
       }`}
-      style={{
-        backgroundColor: '#ffffff',
-      }}
     >
       {/* Top optical spacer */}
       <div className="w-full h-12 sm:h-16 shrink-0" />
@@ -246,10 +243,10 @@ function AppIntroInner({
 
         {/* Institution Brand Title */}
         <div className="text-center space-y-1">
-          <h2 className="text-xs sm:text-sm font-black tracking-widest text-slate-900 uppercase">
+          <h2 className="text-xs sm:text-sm font-black tracking-widest text-slate-900 dark:text-white uppercase">
             MADIN SCHOOL OF EXCELLENCE
           </h2>
-          <div className="text-[10px] sm:text-[11px] font-bold text-blue-600 tracking-wider uppercase">
+          <div className="text-[10px] sm:text-[11px] font-bold text-blue-600 dark:text-amber-300 tracking-wider uppercase">
             Students Performance Rate
           </div>
         </div>
@@ -257,9 +254,9 @@ function AppIntroInner({
         {/* Modern 0–100% Progress Bar Directly Underneath */}
         <div className="w-full max-w-[200px] sm:max-w-[230px] flex flex-col items-center space-y-2 pt-1">
           {/* Progress Track */}
-          <div className="w-full bg-slate-100 h-2 sm:h-2.5 rounded-full overflow-hidden relative shadow-inner border border-slate-200/60">
+          <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 sm:h-2.5 rounded-full overflow-hidden relative shadow-inner border border-slate-200/60 dark:border-slate-700">
             <div
-              className="h-full bg-slate-900 rounded-full transition-all duration-100 ease-out"
+              className="h-full bg-slate-900 dark:bg-amber-400 rounded-full transition-all duration-100 ease-out"
               style={{
                 width: `${Math.min(Math.max(progress, progress > 0 ? 3 : 0), 100)}%`,
                 minWidth: progress > 0 ? '4px' : '0px',
@@ -269,10 +266,10 @@ function AppIntroInner({
 
           {/* Status Label & Percentage Indicator */}
           <div className="flex items-center justify-between w-full px-0.5">
-            <span className="text-[10px] sm:text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+            <span className="text-[10px] sm:text-[11px] font-medium tracking-wider text-slate-400 dark:text-slate-400 uppercase">
               {progress >= 100 ? 'Ready' : 'Initializing SPR'}
             </span>
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 tabular-nums tracking-tight">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums tracking-tight">
               {progress}%
             </span>
           </div>
