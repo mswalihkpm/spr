@@ -1608,8 +1608,8 @@ export default function PublicHomePage() {
           </ScrollReveal>
         )}
 
-        {/* Section 2: Overview Leaderboard Section */}
-        <ScrollReveal unlocked={heroCompleted} delay={60} direction="up">
+        {/* Section 2: Overview Leaderboard Section (fades in right alongside Top 3 Podium without waiting for extra scroll) */}
+        <ScrollReveal unlocked={heroCompleted} immediate delay={140} direction="up">
           <section id="leaderboard-section" className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-4 sm:space-y-5 relative z-10">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div>

@@ -201,7 +201,8 @@ export default function MosqueScrollHero({
     const getScrollableEnd = () => {
       const container = containerRef.current;
       if (!container) return 0;
-      return Math.max(container.offsetHeight - window.innerHeight, 1);
+      // Full height of hero section (past the sticky last frame) so standings appear immediately below the fixed header
+      return Math.max(container.offsetTop + container.offsetHeight - 12, 1);
     };
 
     const computeScrollProgress = () => {
@@ -261,7 +262,7 @@ export default function MosqueScrollHero({
 
     const triggerSnapDown = () => {
       const endY = getScrollableEnd();
-      if (endY > 0) animateScrollTo(endY, 620, true);
+      if (endY > 0) animateScrollTo(endY, 760, true);
     };
 
     const handleScroll = () => {
@@ -279,15 +280,16 @@ export default function MosqueScrollHero({
         onProgressChange?.(p);
       }
 
-      const reached = p >= 0.85 ? true : p < 0.65 ? false : lastReachedRef.current;
+      const reached = p >= 0.65 ? true : p < 0.45 ? false : lastReachedRef.current;
       if (reached !== lastReachedRef.current) {
         lastReachedRef.current = reached;
         onReachEnd?.(reached);
       }
 
-      // If user starts scrolling down inside the hero runway (e.g. scrollbar drag or keyboard), auto-complete cleanly
+      // If user starts scrolling down anywhere before standings land (including on the final sticky frame), auto-complete straight onto standings
       const cooldownOk = performance.now() - lastAutoFinishRef.current > 450;
-      if (scrollingDown && !isAutoScrollingRef.current && cooldownOk && p > 0.01 && p < 0.96) {
+      const standingsY = getScrollableEnd();
+      if (scrollingDown && !isAutoScrollingRef.current && cooldownOk && currentY > 6 && currentY < standingsY - 24) {
         triggerSnapDown();
       }
     };
@@ -305,14 +307,14 @@ export default function MosqueScrollHero({
       const endY = getScrollableEnd();
       const y = window.scrollY;
 
-      // One tiny downward scroll anywhere on the opening frame immediately plays all 55 frames & lands on leaderboards
-      if (e.deltaY > 0 && y < endY - 8 && cooldownOk) {
+      // One downward scroll anywhere on the opening frame or final sticky frame immediately finishes all 55 frames & reveals standings
+      if (e.deltaY > 0 && y < endY - 20 && cooldownOk) {
         e.preventDefault();
         triggerSnapDown();
-      } else if (e.deltaY < 0 && y > 8 && y <= endY + 24 && cooldownOk) {
-        // Scrolling back up from right inside/edge of hero returns smoothly to Frame 001
+      } else if (e.deltaY < 0 && y > 8 && y <= endY + 28 && cooldownOk) {
+        // Scrolling back up from the very top of standings snaps smoothly back to Frame 001
         e.preventDefault();
-        animateScrollTo(0, 560, false);
+        animateScrollTo(0, 620, false);
       }
     };
 
@@ -471,7 +473,7 @@ export default function MosqueScrollHero({
             onClick={() => {
               const container = containerRef.current;
               if (!container) return;
-              const endY = Math.max(container.offsetHeight - window.innerHeight, 0);
+              const endY = Math.max(container.offsetTop + container.offsetHeight - 12, 0);
               onReachEnd?.(true);
               window.scrollTo({ top: endY, behavior: 'smooth' });
             }}
