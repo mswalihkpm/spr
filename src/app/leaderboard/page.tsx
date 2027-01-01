@@ -202,7 +202,7 @@ function LeaderboardContent() {
         .catch((err) => console.error('Error fetching subcategories:', err));
     }
 
-    fetchWithDedupe<{ settings: ActiveLeaderboardSettings }>('/api/admin/active-leaderboard-settings')
+    fetchWithDedupe<{ settings: ActiveLeaderboardSettings }>('/api/public/leaderboard-settings')
       .then((data) => {
         if (data?.settings) setActiveSettings(data.settings);
       })

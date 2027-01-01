@@ -6,9 +6,11 @@ import { calculateAllLeaderboards, getCachedCategories, onInvalidateEngine } fro
 import { fetchOrGetAcademicMasterData } from '@/lib/academic-cache';
 import { onInvalidateBootstrapCache } from '@/lib/cache-invalidation';
 import { sanitizeSubcategoryLogo } from '@/lib/logo-utils';
+import { getLeaderboardSnapshot, saveLeaderboardSnapshot } from '@/lib/leaderboard-snapshot';
 
 let cachedBootstrap: { timestamp: number; payload: any } | null = null;
-const BOOTSTRAP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes in-memory warm cache
+const BOOTSTRAP_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes in-memory warm cache (invalidated on mutations)
+const EDGE_CACHE_HEADER = 'public, max-age=180, s-maxage=900, stale-while-revalidate=3600';
 
 onInvalidateEngine(() => {
   cachedBootstrap = null;
@@ -20,8 +22,9 @@ onInvalidateBootstrapCache(() => {
 
 /**
  * Unified public cold-start bootstrap endpoint.
- * Replaces 4 separate cold-start function invocations (/api/academic, /api/leaderboard,
- * /api/news, /api/subcategories) with a single edge-cached + memory-cached payload.
+ * Replaces separate cold-start function invocations with a single edge-cached + memory-cached payload.
+ * On serverless cold starts, reads the single-row '{}' LeaderboardSnapshot instead of running the
+ * 9-query getActiveStudentsSnapshot() calculation whenever the snapshot row exists.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -31,16 +34,38 @@ export async function GET(req: NextRequest) {
     if (!force && cachedBootstrap && Date.now() - cachedBootstrap.timestamp < BOOTSTRAP_CACHE_TTL_MS) {
       return NextResponse.json(cachedBootstrap.payload, {
         headers: {
-          'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=900',
+          'Cache-Control': EDGE_CACHE_HEADER,
           'X-SPR-Bootstrap': 'HIT',
         },
       });
     }
 
-    const [academic, categories, leaderboard, news, rawSubcategories] = await Promise.all([
+    const overallSnapshot = !force
+      ? await getLeaderboardSnapshot<{ leaderboard: any[]; categories: any[]; totalStudents?: number }>('{}')
+      : null;
+
+    const leaderboardAndCategoriesPromise = overallSnapshot &&
+      Array.isArray(overallSnapshot.leaderboard) &&
+      Array.isArray(overallSnapshot.categories)
+      ? Promise.resolve({
+          categories: overallSnapshot.categories,
+          leaderboard: overallSnapshot.leaderboard,
+          fromSnapshot: true,
+        })
+      : Promise.all([getCachedCategories(), calculateAllLeaderboards({})]).then(
+          async ([categories, leaderboard]) => {
+            await saveLeaderboardSnapshot('{}', {
+              leaderboard,
+              categories,
+              totalStudents: leaderboard.length,
+            });
+            return { categories, leaderboard, fromSnapshot: false };
+          }
+        );
+
+    const [academic, lbBundle, news, rawSubcategories] = await Promise.all([
       fetchOrGetAcademicMasterData(force),
-      getCachedCategories(),
-      calculateAllLeaderboards({}),
+      leaderboardAndCategoriesPromise,
       prisma.news.findMany({
         where: { active: true },
         orderBy: { publishedAt: 'desc' },
@@ -78,8 +103,8 @@ export async function GET(req: NextRequest) {
 
     const payload = {
       academic,
-      categories,
-      leaderboard,
+      categories: lbBundle.categories,
+      leaderboard: lbBundle.leaderboard,
       news,
       subcategories,
     };
@@ -92,8 +117,8 @@ export async function GET(req: NextRequest) {
       headers: {
         'Cache-Control': force
           ? 'private, no-cache, no-store, must-revalidate'
-          : 'public, max-age=60, s-maxage=300, stale-while-revalidate=900',
-        'X-SPR-Bootstrap': 'MISS',
+          : EDGE_CACHE_HEADER,
+        'X-SPR-Bootstrap': lbBundle.fromSnapshot ? 'SNAPSHOT' : 'MISS',
       },
     });
   } catch (error: any) {

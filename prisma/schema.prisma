@@ -1137,4 +1137,10 @@ model StoreOrderItem {
   @@index([productId])
 }
 
+model LeaderboardSnapshot {
+  cacheKey  String   @id
+  payload   Json
+  updatedAt DateTime @updatedAt
+}
+
 

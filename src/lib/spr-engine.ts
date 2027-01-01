@@ -1,5 +1,6 @@
 import { prisma } from './prisma';
 import { MissingDataRule, CategorySummary, StudentSPRProfile, LeaderboardEntry, ActiveLeaderboardSettings } from '../types';
+import { clearLeaderboardSnapshots, scheduleClearLeaderboardSnapshots } from './leaderboard-snapshot';
 
 // High-performance server-side in-memory cache with TTL for ultra-fast loading
 const leaderboardCache = new Map<string, { timestamp: number; data: LeaderboardEntry[] }>();
@@ -50,6 +51,7 @@ export function invalidateEngineCache() {
       // ignore
     }
   }
+  scheduleClearLeaderboardSnapshots();
 }
 
 import { formatPoints, normalizeScoreToPercentage, formatPercentage } from './format-utils';
@@ -1991,6 +1993,7 @@ export async function saveActiveLeaderboardSettings(params: {
   ]);
 
   invalidateEngineCache();
+  await clearLeaderboardSnapshots();
   return getActiveLeaderboardSettings();
 }
 

@@ -17,13 +17,14 @@ export interface CacheEntry<T = any> {
 
 // Configured Stale-Time (TTL) in milliseconds
 export const CLIENT_CACHE_TTLS: Record<string, number> = {
-  '/api/bootstrap': 10 * 60 * 1000,            // 10 minutes (unified cold-start bootstrap)
+  '/api/bootstrap': 15 * 60 * 1000,            // 15 minutes (unified cold-start bootstrap)
   '/api/categories': 24 * 60 * 60 * 1000,      // 24 hours
   '/api/subcategories': 24 * 60 * 60 * 1000,   // 24 hours
   '/api/settings': 24 * 60 * 60 * 1000,        // 24 hours
   '/api/academic': 24 * 60 * 60 * 1000,        // 24 hours
-  '/api/news': 30 * 60 * 1000,                 // 30 minutes
-  '/api/leaderboard': 10 * 60 * 1000,          // 10 minutes
+  '/api/news': 60 * 60 * 1000,                 // 1 hour
+  '/api/leaderboard': 15 * 60 * 1000,          // 15 minutes
+  '/api/public/leaderboard-settings': 15 * 60 * 1000, // 15 minutes (public read-only active window settings)
   '/api/display': 15 * 60 * 1000,              // 15 minutes
   '/api/notifications': 5 * 60 * 1000,         // 5 minutes
   '/api/public/student': 2 * 60 * 1000,        // 2 minutes (Public Scorecards)
@@ -36,6 +37,7 @@ const EXACT_PUBLIC_CACHE_ENDPOINTS = new Set([
   '/api/subcategories',
   '/api/academic',
   '/api/leaderboard',
+  '/api/public/leaderboard-settings',
   '/api/display',
 ]);
 

@@ -1,5 +1,6 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { invalidateEngineCache } from '@/lib/spr-engine';
+import { scheduleClearLeaderboardSnapshots } from '@/lib/leaderboard-snapshot';
 
 /**
  * Centralized cache invalidation helpers for Vercel CDN Edge Cache
@@ -92,7 +93,10 @@ export function triggerAcademicRevalidation() {
 
 export function triggerLeaderboardRevalidation() {
   invalidateEngineCache();
+  scheduleClearLeaderboardSnapshots();
   safeRevalidate('/api/leaderboard');
+  safeRevalidate('/api/bootstrap');
+  safeRevalidate('/api/public/leaderboard-settings');
   safeRevalidate('/api/display');
   safeRevalidate('/leaderboard');
   safeRevalidate('/display');

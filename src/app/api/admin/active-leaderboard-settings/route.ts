@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateApiRequest } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
 import { getActiveLeaderboardSettings, saveActiveLeaderboardSettings } from '@/lib/spr-engine';
+import { triggerLeaderboardRevalidation } from '@/lib/cache-invalidation';
 
 export async function GET(req: NextRequest) {
   try {
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
       customDate,
       adminName: user.name || user.email || 'Admin',
     });
+    triggerLeaderboardRevalidation();
 
     await logAuditAction({
       userId: user.id,

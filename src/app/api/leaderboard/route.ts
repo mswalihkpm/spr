@@ -1,8 +1,28 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { calculateAllLeaderboards, calculateClassRankingLeaderboard, calculateActiveLeaderboard, getCachedCategories } from '@/lib/spr-engine';
+import {
+  calculateAllLeaderboards,
+  calculateClassRankingLeaderboard,
+  calculateActiveLeaderboard,
+  getCachedCategories,
+  onInvalidateEngine,
+} from '@/lib/spr-engine';
+import {
+  buildLeaderboardSnapshotKey,
+  getLeaderboardSnapshot,
+  saveLeaderboardSnapshot,
+} from '@/lib/leaderboard-snapshot';
+
+const EDGE_CACHE_HEADER = 'public, max-age=180, s-maxage=900, stale-while-revalidate=3600';
+const NO_CACHE_HEADER = 'private, no-cache, no-store, must-revalidate';
+const MEMORY_CACHE_TTL_MS = 15 * 60 * 1000;
+
+const responseMemoryCache = new Map<string, { timestamp: number; payload: any }>();
+
+onInvalidateEngine(() => {
+  responseMemoryCache.clear();
+});
 
 export async function GET(req: NextRequest) {
   try {
@@ -16,8 +36,11 @@ export async function GET(req: NextRequest) {
     const fest = searchParams.get('fest') || undefined;
     const academicYearId = searchParams.get('academicYearId') || undefined;
 
-    const categories = await getCachedCategories();
     const isFresh = searchParams.get('fresh') === 'true' || searchParams.has('t');
+    const makeHeaders = (source: 'MEMORY' | 'SNAPSHOT' | 'COMPUTED') => ({
+      'Cache-Control': isFresh ? NO_CACHE_HEADER : EDGE_CACHE_HEADER,
+      'X-SPR-Leaderboard-Source': source,
+    });
 
     // 1. Handle Active Leaderboard Request (Last X Days / Cutoff Date)
     const isActiveMode =
@@ -26,10 +49,11 @@ export async function GET(req: NextRequest) {
       searchParams.get('active') === 'true';
 
     if (isActiveMode) {
-      const customDays = searchParams.get('days') ? parseInt(searchParams.get('days')!, 10) : undefined;
+      const parsedDays = searchParams.get('days') ? parseInt(searchParams.get('days')!, 10) : undefined;
+      const customDays = parsedDays !== undefined && !Number.isNaN(parsedDays) ? parsedDays : undefined;
       const customDate = searchParams.get('date') || searchParams.get('sinceDate') || undefined;
 
-      const activeResult = await calculateActiveLeaderboard({
+      const snapshotKey = buildLeaderboardSnapshotKey('ACTIVE', {
         days: customDays,
         customDate,
         classId,
@@ -39,22 +63,44 @@ export async function GET(req: NextRequest) {
         subcategoryId,
       });
 
-      return NextResponse.json(
-        {
-          type: 'ACTIVE_LEADERBOARD',
-          leaderboard: activeResult.leaderboard,
-          categories,
-          totalStudents: activeResult.totalStudents,
-          activeSettings: activeResult.activeSettings,
-        },
-        {
-          headers: {
-            'Cache-Control': isFresh
-              ? 'private, no-cache, no-store, must-revalidate'
-              : 'public, max-age=60, s-maxage=300, stale-while-revalidate=900',
-          },
+      if (!isFresh) {
+        const mem = responseMemoryCache.get(snapshotKey);
+        if (mem && Date.now() - mem.timestamp < MEMORY_CACHE_TTL_MS) {
+          return NextResponse.json(mem.payload, { headers: makeHeaders('MEMORY') });
         }
-      );
+
+        const snapshot = await getLeaderboardSnapshot(snapshotKey);
+        if (snapshot) {
+          responseMemoryCache.set(snapshotKey, { timestamp: Date.now(), payload: snapshot });
+          return NextResponse.json(snapshot, { headers: makeHeaders('SNAPSHOT') });
+        }
+      }
+
+      const [categories, activeResult] = await Promise.all([
+        getCachedCategories(),
+        calculateActiveLeaderboard({
+          days: customDays,
+          customDate,
+          classId,
+          schoolId,
+          academicYearId,
+          categoryId,
+          subcategoryId,
+        }),
+      ]);
+
+      const payload = {
+        type: 'ACTIVE_LEADERBOARD',
+        leaderboard: activeResult.leaderboard,
+        categories,
+        totalStudents: activeResult.totalStudents,
+        activeSettings: activeResult.activeSettings,
+      };
+
+      responseMemoryCache.set(snapshotKey, { timestamp: Date.now(), payload });
+      await saveLeaderboardSnapshot(snapshotKey, payload);
+
+      return NextResponse.json(payload, { headers: makeHeaders('COMPUTED') });
     }
 
     // 2. Handle Class Ranking Leaderboard Request
@@ -65,35 +111,53 @@ export async function GET(req: NextRequest) {
       categoryId === 'CLASSES';
 
     if (isClassRanking) {
-      const classRankings = await calculateClassRankingLeaderboard({ academicYearId });
-      return NextResponse.json(
-        {
-          type: 'CLASS_RANKING',
-          leaderboard: classRankings,
-          categories,
-          totalClasses: classRankings.length,
-          totalStudents: classRankings.reduce((sum, c) => sum + c.totalStudents, 0),
-        },
-        {
-          headers: {
-            'Cache-Control': isFresh
-              ? 'private, no-cache, no-store, must-revalidate'
-              : 'public, s-maxage=300, stale-while-revalidate=600',
-          },
+      const snapshotKey = buildLeaderboardSnapshotKey('CLASS', { academicYearId });
+
+      if (!isFresh) {
+        const mem = responseMemoryCache.get(snapshotKey);
+        if (mem && Date.now() - mem.timestamp < MEMORY_CACHE_TTL_MS) {
+          return NextResponse.json(mem.payload, { headers: makeHeaders('MEMORY') });
         }
-      );
+
+        const snapshot = await getLeaderboardSnapshot(snapshotKey);
+        if (snapshot) {
+          responseMemoryCache.set(snapshotKey, { timestamp: Date.now(), payload: snapshot });
+          return NextResponse.json(snapshot, { headers: makeHeaders('SNAPSHOT') });
+        }
+      }
+
+      const [categories, classRankings] = await Promise.all([
+        getCachedCategories(),
+        calculateClassRankingLeaderboard({ academicYearId }),
+      ]);
+
+      const payload = {
+        type: 'CLASS_RANKING',
+        leaderboard: classRankings,
+        categories,
+        totalClasses: classRankings.length,
+        totalStudents: classRankings.reduce((sum, c) => sum + c.totalStudents, 0),
+      };
+
+      responseMemoryCache.set(snapshotKey, { timestamp: Date.now(), payload });
+      await saveLeaderboardSnapshot(snapshotKey, payload);
+
+      return NextResponse.json(payload, { headers: makeHeaders('COMPUTED') });
     }
 
-    // If categoryId is passed as category code (e.g. 'QUALIFICATION', 'ISLAMIC', etc.), resolve to ID from in-memory cache
+    // 3. Standard Overall / Filtered Leaderboard Request
+    // Only load categories early if we need to translate a category code (e.g. 'ISLAMIC') to its ID
+    let resolvedCategories: any[] | null = null;
     if (categoryId && !categoryId.startsWith('cm')) {
+      resolvedCategories = await getCachedCategories();
       const targetCode = categoryId.toUpperCase();
-      const matchedCat = categories.find((c: any) => c.code === targetCode);
+      const matchedCat = resolvedCategories.find((c: any) => c.code === targetCode);
       if (matchedCat) {
         categoryId = matchedCat.id;
       }
     }
 
-    const entries = await calculateAllLeaderboards({
+    const snapshotKey = buildLeaderboardSnapshotKey('OVERALL', {
       classId,
       schoolId,
       categoryId,
@@ -103,20 +167,42 @@ export async function GET(req: NextRequest) {
       academicYearId,
     });
 
-    return NextResponse.json(
-      {
-        leaderboard: entries,
-        categories,
-        totalStudents: entries.length,
-      },
-      {
-        headers: {
-          'Cache-Control': isFresh
-            ? 'private, no-cache, no-store, must-revalidate'
-            : 'public, max-age=60, s-maxage=300, stale-while-revalidate=900',
-        },
+    if (!isFresh) {
+      const mem = responseMemoryCache.get(snapshotKey);
+      if (mem && Date.now() - mem.timestamp < MEMORY_CACHE_TTL_MS) {
+        return NextResponse.json(mem.payload, { headers: makeHeaders('MEMORY') });
       }
-    );
+
+      const snapshot = await getLeaderboardSnapshot(snapshotKey);
+      if (snapshot) {
+        responseMemoryCache.set(snapshotKey, { timestamp: Date.now(), payload: snapshot });
+        return NextResponse.json(snapshot, { headers: makeHeaders('SNAPSHOT') });
+      }
+    }
+
+    const [categories, entries] = await Promise.all([
+      resolvedCategories ? Promise.resolve(resolvedCategories) : getCachedCategories(),
+      calculateAllLeaderboards({
+        classId,
+        schoolId,
+        categoryId,
+        subcategoryId,
+        stream,
+        fest,
+        academicYearId,
+      }),
+    ]);
+
+    const payload = {
+      leaderboard: entries,
+      categories,
+      totalStudents: entries.length,
+    };
+
+    responseMemoryCache.set(snapshotKey, { timestamp: Date.now(), payload });
+    await saveLeaderboardSnapshot(snapshotKey, payload);
+
+    return NextResponse.json(payload, { headers: makeHeaders('COMPUTED') });
   } catch (error: any) {
     console.error('Leaderboard calculation error:', error);
     return NextResponse.json({ error: 'Failed to calculate leaderboard.' }, { status: 500 });
